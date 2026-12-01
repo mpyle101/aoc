@@ -27,7 +27,8 @@ fn part_two(input: &str) -> usize
         .count()
 }
 
-fn nice(word: &str) -> bool {
+fn nice(word: &str) -> bool
+{
     let mut vowels = 0;
     let mut double = 0;
 
@@ -47,7 +48,8 @@ fn nice(word: &str) -> bool {
     vowels > 2 && double > 0
 }
 
-fn nicer(word: &str) -> bool {
+fn nicer(word: &str) -> bool
+{
     use std::collections::HashMap;
 
     let mut pairs = HashMap::new();
@@ -75,59 +77,70 @@ mod tests {
     use super::*;
 
     #[test]
-    fn input_part_one() {
+    fn input_part_one()
+    {
         let input = include_str!("../input.txt");
         assert_eq!(part_one(input), 258);
     }
 
     #[test]
-    fn input_part_two() {
+    fn input_part_two()
+    {
         let input = include_str!("../input.txt");
         assert_eq!(part_two(input), 53);
     }
 
     #[test]
-    fn nice_1() {
+    fn nice_1()
+    {
         assert!(nice("ugknbfddgicrmopn"));
     }
 
     #[test]
-    fn nice_2() {
+    fn nice_2()
+    {
         assert!(nice("aaa"));
     }
 
     #[test]
-    fn nice_3() {
+    fn nice_3()
+    {
         assert!(!nice("jchzalrnumimnmhp"));
     }
 
     #[test]
-    fn nice_4() {
+    fn nice_4()
+    {
         assert!(!nice("haegwjzuvuyypxyu"));
     }
 
     #[test]
-    fn nice_5() {
+    fn nice_5()
+    {
         assert!(!nice("dvszwmarrgswjxmb"));
     }
 
     #[test]
-    fn nicer_1() {
+    fn nicer_1()
+    {
         assert!(nicer("qjhvhtzxzqqjkmpb"));
     }
 
     #[test]
-    fn nicer_2() {
+    fn nicer_2()
+    {
         assert!(nicer("xxyxx"));
     }
 
     #[test]
-    fn nicer_3() {
+    fn nicer_3()
+    {
         assert!(!nicer("uurcxstgmygtbstg"));
     }
 
     #[test]
-    fn nicer_4() {
+    fn nicer_4()
+    {
         assert!(!nicer("ieodomkazucvgmuy"));
     }
 }

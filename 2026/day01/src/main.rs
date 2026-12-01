@@ -3,14 +3,17 @@ fn main()
     use std::time::Instant;
 
     let input = include_str!("../input.txt");
-
     let t = Instant::now();
     let result = part_one(input);
-    println!("Part 1: {} ({:?})", result, t.elapsed());
+    println!("Part 1: {result} ({:?})", t.elapsed());
 
     let t = Instant::now();
     let result = part_two(input);
-    println!("Part 2: {} ({:?})", result, t.elapsed());
+    println!("Part 2: {result} ({:?})", t.elapsed());
+
+    let t = Instant::now();
+    let result = part_one_a(input);
+    println!("Part 1a: {result} ({:?})", t.elapsed());
 }
 
 fn part_one(input: &str) -> u32
@@ -39,6 +42,32 @@ fn part_two(input: &str) -> u32
     v.iter().take(3).map(|(n, _)| *n).product()
 }
 
+fn part_one_a(input: &str) -> usize
+{
+    let mut counts = [0;1000];
+
+    input.lines()
+        .flat_map(|s| s.parse::<usize>())
+        .for_each(|n| counts[n] += 1);
+
+    let mut highest = [0;3];
+    for (i, &n) in counts.iter().enumerate() {
+        if n > counts[highest[0]] {
+            if n > counts[highest[2]] {
+                highest[0] = highest[1];
+                highest[1] = highest[2];
+                highest[2] = i;
+            } else if n > counts[highest[1]] {
+                highest[0] = highest[1];
+                highest[1] = i;
+            } else {
+                highest[0] = i;
+            }
+        }
+    }
+
+    highest.iter().product()
+}
 
 #[cfg(test)]
 mod tests {

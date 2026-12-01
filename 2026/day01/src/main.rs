@@ -13,30 +13,28 @@ fn main()
     println!("Part 2: {} ({:?})", result, t.elapsed());
 }
 
-fn part_one(input: &str) -> u64
+fn part_one(input: &str) -> u32
 {
     use std::collections::HashMap;
 
     let ids = input.lines()
-        .flat_map(|s| s.parse::<u64>())
+        .flat_map(|s| s.parse::<u32>())
         .fold(HashMap::new(), |mut m, n| { *m.entry(n).or_insert(0) += 1; m });
     let mut v: Vec<_> = ids.iter().collect();
     v.sort_by(|a, b| b.1.cmp(a.1));
 
-
     v.iter().take(3).map(|(n, _)| *n).product()
 }
 
-fn part_two(input: &str) -> u64
+fn part_two(input: &str) -> u32
 {
     use std::collections::HashMap;
 
     let ids = input.lines()
-        .flat_map(|s| s.parse::<u64>())
+        .flat_map(|s| s.parse::<u32>())
         .fold(HashMap::new(), |mut m, n| { *m.entry(n).or_insert(0) += 1; m });
     let mut v: Vec<_> = ids.iter().collect();
     v.sort_by(|a, b| a.1.cmp(b.1));
-
 
     v.iter().take(3).map(|(n, _)| *n).product()
 }
@@ -57,7 +55,7 @@ mod tests {
     fn input_part_two()
     {
         let input = include_str!("../input.txt");
-        assert_eq!(part_one(input), 482478000);
+        assert_eq!(part_two(input), 482478000);
     }
 
     #[test]

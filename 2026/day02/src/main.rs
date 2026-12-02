@@ -15,31 +15,21 @@ fn main()
 
 fn part_one(input: &str) -> u32
 {
-    let mut i = 0;
-    let mut n = 0;
-    for c in input.chars() {
-        let ix = match c {
-            'r' => 0,
-            'o' => 1,
-            'y' => 2,
-            'g' => 3,
-            'b' => 4,
-            'v' => 5,
-             _  => panic!(),
-        };
+    input.chars()
+        .fold((0, 0), |(i, n), c| {
+            let ix = match c {
+                'r' => 0,
+                'o' => 1,
+                'y' => 2,
+                'g' => 3,
+                'b' => 4,
+                'v' => 5,
+                 _  => panic!(),
+            };
 
-        if ix == i {
-            n += 6;
-        } else if ix > i {
-            n += ix - i;
-        } else {
-            n += 6 - (i - ix);
-        }
-
-        i = ix;
-    }
-
-    n
+            let d = (ix + 6 - i) % 6;
+            (ix, n + if d == 0 { 6 } else { d })
+        }).1
 }
 
 fn part_two(input: &str) -> u32
@@ -59,19 +49,14 @@ fn part_two(input: &str) -> u32
         counts[i] += 1;
     }
 
-    let mut n = 6;
-    let mut d = 0;
-    for c in counts {
-        if c > 0 {
-            d += n;
-            d += (c - 1) * 6;
-            n = 5;
-        } else {
-            n -= 1;
-        }
-    }
-
-    d
+    counts.iter()
+        .fold((6, 0), |(n, d), c| {
+            if *c > 0 {
+                (5, d + n + ((c - 1) * 6))
+            } else {
+                (n - 1, d)
+            }
+        }).1
 }
 
 

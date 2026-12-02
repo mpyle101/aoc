@@ -17,16 +17,7 @@ fn part_one(input: &str) -> u32
 {
     input.chars()
         .fold((0, 0), |(i, n), c| {
-            let ix = match c {
-                'r' => 0,
-                'o' => 1,
-                'y' => 2,
-                'g' => 3,
-                'b' => 4,
-                'v' => 5,
-                 _  => panic!(),
-            };
-
+            let ix = idx_part_one(c);
             let d = (ix + 6 - i) % 6;
             (ix, n + if d == 0 { 6 } else { d })
         }).1
@@ -36,17 +27,7 @@ fn part_two(input: &str) -> u32
 {
     let mut counts = [0;6];
     for c in input.chars() {
-        let i = match c {
-            'r' => 0,
-            'v' => 1,
-            'b' => 2,
-            'g' => 3,
-            'y' => 4,
-            'o' => 5,
-             _  => panic!(),
-        };
-
-        counts[i] += 1;
+        counts[idx_part_two(c)] += 1;
     }
 
     counts.iter()
@@ -57,6 +38,32 @@ fn part_two(input: &str) -> u32
                 (n - 1, d)
             }
         }).1
+}
+
+fn idx_part_one(c: char) -> u32
+{
+    match c {
+        'r' => 0,
+        'o' => 1,
+        'y' => 2,
+        'g' => 3,
+        'b' => 4,
+        'v' => 5,
+         _  => panic!(),
+    }
+}
+
+fn idx_part_two(c: char) -> usize
+{
+    match c {
+        'r' => 0,
+        'v' => 1,
+        'b' => 2,
+        'g' => 3,
+        'y' => 4,
+        'o' => 5,
+         _  => panic!(),
+    }
 }
 
 

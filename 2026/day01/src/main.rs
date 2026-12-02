@@ -69,6 +69,7 @@ fn part_one_a(input: &str) -> usize
     highest.iter().product()
 }
 
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -15,24 +15,31 @@ fn main()
 
 fn part_one(input: &str) -> u32
 {
-    let mut waypts = ['r', 'o', 'y', 'g', 'b', 'v']
-        .iter()
-        .cycle();
-    waypts.next();
-
-    let mut idx = 0;
-    let mut wp;
-
+    let mut i = 0;
+    let mut n = 0;
     for c in input.chars() {
-        wp = waypts.next().unwrap();
-        idx += 1;
-        while *wp != c {
-             wp = waypts.next().unwrap();
-             idx += 1;
+        let ix = match c {
+            'r' => 0,
+            'o' => 1,
+            'y' => 2,
+            'g' => 3,
+            'b' => 4,
+            'v' => 5,
+             _  => panic!(),
+        };
+
+        if ix == i {
+            n += 6;
+        } else if ix > i {
+            n += ix - i;
+        } else {
+            n += 6 - (i - ix);
         }
+
+        i = ix;
     }
 
-    idx
+    n
 }
 
 fn part_two(input: &str) -> u32
@@ -48,6 +55,7 @@ fn part_two(input: &str) -> u32
             'o' => 5,
              _  => panic!(),
         };
+
         counts[i] += 1;
     }
 

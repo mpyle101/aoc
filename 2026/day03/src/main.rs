@@ -20,29 +20,29 @@ fn part_one(input: &str) -> u32
     let mut ncols = 0;
     let trees = input.lines()
         .enumerate()
-        .fold(HashSet::new(), |mut m, (row, s)| {
+        .fold(HashSet::new(), |mut set, (row, s)| {
             ncols = s.len();
 
             s.chars()
                 .enumerate()
                 .filter(|(_, c)| *c == '#')
-                .for_each(|(col, _)| { m.insert((row, col)); });
+                .for_each(|(col, _)| { set.insert((row, col)); });
 
-            m
+            set
         });
 
-    let mut squares = 0;
+    let mut count = 0;
     for &(r, c) in trees.iter() {
-        for delta in 1..ncols - c {
-            if trees.contains(&(r, c + delta)) &&
-               trees.contains(&(r + delta, c)) &&
-               trees.contains(&(r + delta, c + delta)) {
-                   squares += 1
-               }
+        for l in 1..ncols - c {
+            count += (
+                trees.contains(&(r, c + l)) &&
+                trees.contains(&(r + l, c)) &&
+                trees.contains(&(r + l, c + l))
+            ) as u32;
         }
     }
 
-    squares
+    count
 }
 
 
@@ -53,14 +53,14 @@ fn part_two(input: &str) -> usize
     let mut nrows = 0;
     let trees = input.lines()
         .zip(0i32..)
-        .fold(HashSet::new(), |mut m, (s, row)| {
+        .fold(HashSet::new(), |mut set, (s, row)| {
             nrows += 1;
             s.chars()
                 .zip(0i32..)
                 .filter(|(c, _)| *c == '#')
-                .for_each(|(_, col)| { m.insert((row, col)); });
+                .for_each(|(_, col)| { set.insert((row, col)); });
 
-            m
+            set
         });
 
     let mut count = 0;

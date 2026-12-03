@@ -46,7 +46,7 @@ fn part_one(input: &str) -> u32
 }
 
 
-fn part_two(input: &str) -> u32
+fn part_two(input: &str) -> usize
 {
     use std::collections::HashSet;
 
@@ -64,12 +64,10 @@ fn part_two(input: &str) -> u32
         });
 
     let mut count = 0;
-    for &(row, col) in trees.iter() {
-        for sq in squares((row, col), nrows - row) {
-            if sq.iter().all(|pt| trees.contains(pt)) {
-                count += 1;
-            }
-        }
+    for &(r, c) in trees.iter() {
+        count += squares((r, c), nrows - r).iter()
+            .filter(|sq| sq.iter().all(|pt| trees.contains(pt)))
+            .count();
     }
 
     count

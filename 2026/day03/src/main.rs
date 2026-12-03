@@ -54,6 +54,7 @@ fn part_two(input: &str) -> usize
         .zip(0i32..)
         .fold(HashSet::new(), |mut set, (s, row)| {
             nrows += 1;
+
             s.chars()
                 .zip(0i32..)
                 .filter(|(c, _)| *c == '#')
@@ -64,7 +65,8 @@ fn part_two(input: &str) -> usize
 
     let mut count = 0;
     for &(r, c) in trees.iter() {
-        count += squares((r, c), nrows - r).iter()
+        let l = nrows - r;
+        count += squares((r, c), l, nrows).iter()
             .filter(|sq| sq.iter().all(|pt| trees.contains(pt)))
             .count();
     }
@@ -72,7 +74,7 @@ fn part_two(input: &str) -> usize
     count
 }
 
-fn squares((r, c): (i32, i32), l: i32) -> Vec<[(i32, i32); 3]>
+fn squares((r, c): (i32, i32), l: i32, nrows: i32) -> Vec<[(i32, i32); 3]>
 {
     let mut v = vec![];
 
@@ -80,9 +82,10 @@ fn squares((r, c): (i32, i32), l: i32) -> Vec<[(i32, i32); 3]>
     v.push([(r, c + l), (r + l, c + l), (r + l, c)]);
 
     // Rotations through 90 degrees
-    for a in 0..=l {
+    for a in 0..=l.min(c) {
         for b in 1..=l {
-            if c >= a && a * a + b * b <= l * l {
+            if r + a + b > nrows { continue }
+            if a * a + b * b <= l * l {
                 v.push([
                     (r + a, c + b),
                     (r + a + b, c + b - a),

@@ -82,7 +82,7 @@ fn squares((r, c): (i32, i32), l: i32) -> Vec<[(i32, i32); 3]>
     // Rotations through 90 degrees
     for a in 0..=l {
         for b in 1..=l {
-            if a * a + b * b <= l * l {
+            if c >= a && a * a + b * b <= l * l {
                 v.push([
                     (r + a, c + b),
                     (r + a + b, c + b - a),

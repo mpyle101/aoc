@@ -49,10 +49,13 @@ fn part_two(input: &str) -> usize
 {
     use std::collections::HashSet;
 
+    let mut ncols = 0;
     let mut nrows = 0;
+
     let trees = input.lines()
         .zip(0i32..)
         .fold(HashSet::new(), |mut set, (s, row)| {
+            ncols = s.len() as i32;
             nrows += 1;
 
             s.chars()
@@ -66,7 +69,7 @@ fn part_two(input: &str) -> usize
     let mut count = 0;
     for &(r, c) in trees.iter() {
         let l = nrows - r;
-        count += squares((r, c), l, nrows).iter()
+        count += squares((r, c), l, nrows, ncols).iter()
             .filter(|sq| sq.iter().all(|pt| trees.contains(pt)))
             .count();
     }
@@ -74,7 +77,7 @@ fn part_two(input: &str) -> usize
     count
 }
 
-fn squares((r, c): (i32, i32), l: i32, nrows: i32) -> Vec<[(i32, i32); 3]>
+fn squares((r, c): (i32, i32), l: i32, nrows: i32, ncols: i32) -> Vec<[(i32, i32); 3]>
 {
     let mut v = vec![];
 
@@ -84,7 +87,7 @@ fn squares((r, c): (i32, i32), l: i32, nrows: i32) -> Vec<[(i32, i32); 3]>
     // Rotations through 90 degrees
     for a in 0..=l.min(c) {
         for b in 1..=l {
-            if r + a + b > nrows { continue }
+            if c + b > ncols || r + a + b > nrows { continue }
             if a * a + b * b <= l * l {
                 v.push([
                     (r + a, c + b),

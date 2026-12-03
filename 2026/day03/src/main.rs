@@ -1,5 +1,3 @@
-use std::collections::HashSet;
-
 fn main()
 {
     use std::time::Instant;
@@ -77,18 +75,18 @@ fn part_two(input: &str) -> u32
     count
 }
 
-fn squares((r, c): (i32, i32), l: i32) -> HashSet<[(i32, i32); 3]>
+fn squares((r, c): (i32, i32), l: i32) -> Vec<[(i32, i32); 3]>
 {
-    let mut v = HashSet::new();
+    let mut v = vec![];
 
     // Initial square
-    v.insert([(r, c + l), (r + l, c + l), (r + l, c)]);
+    v.push([(r, c + l), (r + l, c + l), (r + l, c)]);
 
     // Rotations through 90 degrees
     for a in 0..=l {
         for b in 1..=l {
             if ((a * a + b * b) as f32).sqrt() <= l as f32 {
-                v.insert([
+                v.push([
                     (r + a, c + b),
                     (r + a + b, c + b - a),
                     (r + b, c - a),

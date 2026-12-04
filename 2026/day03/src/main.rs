@@ -23,17 +23,18 @@ fn part_one(input: &str) -> u32
 
     let mut count = 0;
     for (i, _) in grid.iter().enumerate().filter(|(_, c)| **c == b'#') {
-        let r = i / ncols;
-        let c = i % ncols;
+        let (r, c) = (i / ncols, i % ncols);
 
         for l in 1..ncols - c {
-            let i1 = r * ncols + (c + l) % ncols;
-            let i2 = (r + l) * ncols + c % ncols;
-            let i3 = (r + l) * ncols + (c + l) % ncols;
+            let i1 = r * ncols + (c + l);
+            let i2 = (r + l) * ncols + c;
+            let i3 = (r + l) * ncols + (c + l);
 
-            if i1 < grid.len() && i2 < grid.len() && i3 < grid.len() {
-                count += (grid[i1] == b'#' && grid[i2] == b'#' && grid[i3] == b'#') as u32;
-            }
+            count += (
+                i1 < grid.len() && grid[i1] == b'#' &&
+                i2 < grid.len() && grid[i2] == b'#' &&
+                i3 < grid.len() && grid[i3] == b'#'
+            ) as u32;
         }
     }
 
@@ -42,30 +43,20 @@ fn part_one(input: &str) -> u32
 
 fn part_two(input: &str) -> usize
 {
-    use std::collections::HashSet;
-
-    let mut ncols = 0;
     let mut nrows = 0;
+    let mut ncols = 0;
+    let grid = input.lines()
+        .inspect(|l| { nrows += 1; ncols = l.len() as i32 })
+        .fold(Vec::with_capacity(20000), |mut v, l| { v.extend_from_slice(l.as_bytes()); v });
 
-    let trees = input.lines()
-        .zip(0i32..)
-        .fold(HashSet::new(), |mut set, (s, row)| {
-            ncols = s.len() as i32;
-            nrows += 1;
-
-            s.chars()
-                .zip(0i32..)
-                .filter(|(c, _)| *c == '#')
-                .for_each(|(_, col)| { set.insert((row, col)); });
-
-            set
-        });
+    let is_tree = |(r, c)| { let i = (r * ncols + c) as usize; i < grid.len() && grid[i] == b'#' };
 
     let mut count = 0;
-    for &(r, c) in trees.iter() {
-        let l = nrows - r;
-        count += squares((r, c), l, nrows, ncols).iter()
-            .filter(|sq| sq.iter().all(|pt| trees.contains(pt)))
+    for (_, i) in grid.iter().zip(0..).filter(|(c, _)| **c == b'#') {
+        let (r, c) = (i / ncols, i % ncols);
+
+        count += squares((r, c), nrows - r, nrows, ncols).iter()
+            .filter(|sq| sq.iter().all(|&pt| is_tree(pt)))
             .count();
     }
 
@@ -81,7 +72,7 @@ fn squares((r, c): (i32, i32), l: i32, nrows: i32, ncols: i32) -> Vec<[(i32, i32
 
     // Rotations through 90 degrees
     for a in 0..=l.min(c) {
-        for b in 1..=l.min(ncols - c) {
+        for b in 1..=l.min(ncols - c - 1) {
             if r + a + b > nrows { continue }
             if a * a + b * b <= l * l {
                 v.push([

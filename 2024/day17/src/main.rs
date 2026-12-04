@@ -48,7 +48,7 @@ fn part_two(input: &str) -> u64
 fn neighbors(n: u64, b: u64, c: u64, p: &[u64], g: &[u64]) -> Vec<(u64, Vec<u64>)>
 {
     // It's a 3 bit computer. Each loop produces one output and
-    // them the value in the A register loses 3 bits (divided by 8).
+    // then the value in the A register loses 3 bits (divided by 8).
     // So each 3 bits of the starting A value turns into the output
     // value where the highest bits affect the last value. So, we
     // build up by finding an input that generates the program
@@ -103,7 +103,7 @@ fn process(mut ip: usize, regs: &mut[u64; 3], program: &[u64]) -> (usize, Option
         },
         3 => {  // jnz
             ip += 1;
-            if regs[0] != 0 { 
+            if regs[0] != 0 {
                 ip = program[ip] as usize;
                 return (ip, None);
             }

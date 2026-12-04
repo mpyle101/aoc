@@ -49,15 +49,16 @@ fn part_two(input: &str) -> usize
         .inspect(|l| { nrows += 1; ncols = l.len() as i32 })
         .fold(Vec::with_capacity(20000), |mut v, l| { v.extend_from_slice(l.as_bytes()); v });
 
-    let is_tree = |(r, c)| { let i = (r * ncols + c) as usize; i < grid.len() && grid[i] == b'#' };
+    let is_tree = |(r, c)| grid[(r * ncols + c) as usize] == b'#';
 
     let mut count = 0;
     for (_, i) in grid.iter().zip(0..).filter(|(c, _)| **c == b'#') {
         let (r, c) = (i / ncols, i % ncols);
-
-        count += squares((r, c), nrows - r, nrows, ncols).iter()
-            .filter(|sq| sq.iter().all(|&pt| is_tree(pt)))
-            .count();
+        if r < nrows - 1 {
+            count += squares((r, c), nrows - r, nrows, ncols).iter()
+                .filter(|sq| sq.iter().all(|&pt| is_tree(pt)))
+                .count();
+        }
     }
 
     count
@@ -68,12 +69,14 @@ fn squares((r, c): (i32, i32), l: i32, nrows: i32, ncols: i32) -> Vec<[(i32, i32
     let mut v = vec![];
 
     // Initial square
-    v.push([(r, c + l), (r + l, c + l), (r + l, c)]);
+    if r + l < nrows && c + l < ncols {
+        v.push([(r, c + l), (r + l, c + l), (r + l, c)]);
+    }
 
     // Rotations through 90 degrees
     for a in 0..=l.min(c) {
         for b in 1..=l.min(ncols - c - 1) {
-            if r + a + b > nrows { continue }
+            if r + a + b >= nrows { continue }
             if a * a + b * b <= l * l {
                 v.push([
                     (r + a, c + b),

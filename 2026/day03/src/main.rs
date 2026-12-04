@@ -15,30 +15,25 @@ fn main()
 
 fn part_one(input: &str) -> u32
 {
-    use std::collections::HashSet;
-
+    let mut nrows = 0;
     let mut ncols = 0;
-    let trees = input.lines()
-        .enumerate()
-        .fold(HashSet::new(), |mut set, (row, s)| {
-            ncols = s.len();
-
-            s.chars()
-                .enumerate()
-                .filter(|(_, c)| *c == '#')
-                .for_each(|(col, _)| { set.insert((row, col)); });
-
-            set
-        });
+    let grid = input.lines()
+        .inspect(|l| { nrows += 1; ncols = l.len() })
+        .fold(Vec::with_capacity(20000), |mut v, l| { v.extend_from_slice(l.as_bytes()); v });
 
     let mut count = 0;
-    for &(r, c) in trees.iter() {
+    for (i, _) in grid.iter().enumerate().filter(|(_, c)| **c == b'#') {
+        let r = i / ncols;
+        let c = i % ncols;
+
         for l in 1..ncols - c {
-            count += (
-                trees.contains(&(r, c + l)) &&
-                trees.contains(&(r + l, c)) &&
-                trees.contains(&(r + l, c + l))
-            ) as u32;
+            let i1 = r * ncols + (c + l) % ncols;
+            let i2 = (r + l) * ncols + c % ncols;
+            let i3 = (r + l) * ncols + (c + l) % ncols;
+
+            if i1 < grid.len() && i2 < grid.len() && i3 < grid.len() {
+                count += (grid[i1] == b'#' && grid[i2] == b'#' && grid[i3] == b'#') as u32;
+            }
         }
     }
 

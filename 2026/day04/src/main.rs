@@ -53,11 +53,8 @@ fn is_simple(s: &str) -> bool
     if n == s.len() || n == s.len() - 1 {
         true
     } else {
-        let v = s.chars()
-            .filter(|c| *c != '?')
-            .collect::<Vec<_>>();
-        let c1 = v[0];
-        v.iter().skip(1).all(|c2| *c2 == c1)
+        let c1 = s.chars().find(|c| *c != '?').unwrap();
+        s.chars().all(|c2| c2 == c1 || c2 == '?')
     }
 }
 

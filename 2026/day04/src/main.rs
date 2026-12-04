@@ -63,21 +63,18 @@ fn is_simple(s: &str) -> bool
 
 fn neighbors(i: usize, s: &str, pat: &str) -> Vec<(usize, String)>
 {
-    let mut v = vec![];
-
     let c = pat.chars().nth(i).unwrap();
     if c == '?' {
         "roygbv".chars()
-            .for_each(|c2| {
+            .map(|c2| {
                 let mut s2 = s.to_string(); s2.push(c2);
-                v.push((i + 1, s2));
+                (i + 1, s2)
             })
+            .collect()
     } else {
         let mut s2 = s.to_string(); s2.push(c);
-        v.push((i + 1, s2));
+        vec![(i + 1, s2)]
     }
-
-    v
 }
 
 fn success(s: &str, pat: &str) -> bool

@@ -18,12 +18,12 @@ fn part_one(input: &str) -> usize
     use pathfinding::prelude::bfs;
 
     input.lines()
-        .map(|pat| {
-            if is_simple(pat) {
+        .map(|bc| {
+            if is_simple(bc) {
                 1
             } else {
                 let start = (0, "".to_string());
-                bfs(&start, |(i, s)| neighbors(*i, &s, pat), |(_, s)| success(&s, pat))
+                bfs(&start, |(i, s)| neighbors(*i, &s, bc), |(_, s)| success(&s, bc))
                     .unwrap()
                     .len() - 1  // the vector contains the initial state.
             }
@@ -33,14 +33,17 @@ fn part_one(input: &str) -> usize
 
 fn part_two(input: &str) -> usize
 {
-    use pathfinding::prelude::bfs;
+    let bc = input.replace("\n", "");
 
-    let pat = input.replace("\n", "");
+    for n in 1..bc.len() / 2 {
+        if bc.chars()
+            .zip(bc[0..n].chars().cycle())
+            .all(|(c1, c2)| c1 == c2 || c1 == '?' || c2 == '?') {
+                return n
+            }
+    }
 
-    let start = (0, "".to_string());
-    bfs(&start, |(i, s)| neighbors(*i, &s, &pat), |(_, s)| success(&s, &pat))
-        .unwrap()
-        .len() - 1  // the vector contains the initial state.
+    0
 }
 
 fn is_simple(s: &str) -> bool
@@ -103,7 +106,7 @@ mod tests {
     fn input_part_two()
     {
         let input = include_str!("../input.txt");
-        assert_eq!(part_two(input), 8148);
+        assert_eq!(part_two(input), 1705);
     }
 
     #[test]
@@ -117,6 +120,6 @@ mod tests {
     fn example_part_two()
     {
         let input = include_str!("../example2.txt");
-        assert_eq!(part_one(input), 16);
+        assert_eq!(part_two(input), 16);
     }
 }

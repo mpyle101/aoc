@@ -37,6 +37,7 @@ fn part_two(input: &str) -> usize
 
     for n in 1..bc.len() / 2 {
         if bc.chars()
+            .skip(n)
             .zip(bc[0..n].chars().cycle())
             .all(|(c1, c2)| c1 == c2 || c1 == '?' || c2 == '?') {
                 return n

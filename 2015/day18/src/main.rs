@@ -12,6 +12,7 @@ fn main()
     let result = part_two(input);
     println!("Part 2: {} ({:?})", result, t.elapsed());
 }
+
 fn part_one(input: &str) -> usize
 {
     let mut nrows = 0;

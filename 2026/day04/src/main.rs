@@ -66,9 +66,7 @@ fn neighbors(i: usize, s: &str, pat: &str) -> Vec<(usize, String)>
     let c = pat.chars().nth(i).unwrap();
     if c == '?' {
         "roygbv".chars()
-            .map(|c2| {
-                (i + 1, format!("{s}{c2}"))
-            })
+            .map(|c2| (i + 1, format!("{s}{c2}")))
             .collect()
     } else {
         vec![(i + 1, format!("{s}{c}"))]

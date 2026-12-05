@@ -50,11 +50,11 @@ fn part_two(input: &str) -> u32
 
     let mut results = HashSet::with_capacity(1000);
 
-    for v in (1..=9999).rev() {
+    // Empiricially we only need to run these nine to capture
+    // all the numbers we can hit.
+    for v in (9990..=9999).rev() {
         if !results.contains(&v) {
-            if dfs(0, |n| neighbors(*n, &btns, &mut results), |n| *n == v).is_some() {
-                results.insert(v);
-            }
+            let _ = dfs(0, |n| neighbors(*n, &btns, &mut results), |n| *n == v);
         }
     }
 

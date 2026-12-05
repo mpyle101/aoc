@@ -43,19 +43,34 @@ fn part_one(input: &str) -> u32
 
 fn part_two(input: &str) -> u32
 {
-    use pathfinding::prelude::bfs_reach;
+    use std::collections::HashSet;
 
     let btns = buttons(input);
-    bfs_reach(0, |n| neighbors(*n, &btns)).sum()
+
+    let mut stack = Vec::with_capacity(5000);
+    let mut visited = HashSet::with_capacity(10000);
+
+    stack.push(0);
+    visited.insert(0);
+
+    while let Some(v) = stack.pop() {
+        btns.iter()
+            .map(|btn| btn.press(v))
+            .filter(|n| visited.insert(*n))
+            .for_each(|n| stack.push(n))
+    }
+
+    visited.iter().sum()
 }
 
-fn neighbors(v: u32, btns: &[Button]) -> Vec<u32>
-{
-    btns.iter()
-        .map(|btn| btn.press(v))
-        .filter(|n| *n != v)
-        .collect()
-}
+// use pathfinding::prelude::bfs_reach
+// fn neighbors(v: u32, btns: &[Button]) -> Vec<u32>
+// {
+//     btns.iter()
+//         .map(|btn| btn.press(v))
+//         .filter(|n| *n != v)
+//         .collect()
+// }
 
 fn buttons(input: &str) -> Vec<Button>
 {

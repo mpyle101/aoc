@@ -1,4 +1,3 @@
-use std::collections::HashSet;
 use std::fmt;
 
 fn main()
@@ -44,29 +43,17 @@ fn part_one(input: &str) -> u32
 
 fn part_two(input: &str) -> u32
 {
-    use pathfinding::prelude::dfs;
+    use pathfinding::prelude::bfs_reach;
 
     let btns = buttons(input);
-
-    let mut results = HashSet::with_capacity(1000);
-
-    // Empiricially we only need to run these nine to capture
-    // all the numbers we can hit.
-    for v in (9990..=9999).rev() {
-        if !results.contains(&v) {
-            let _ = dfs(0, |n| neighbors(*n, &btns, &mut results), |n| *n == v);
-        }
-    }
-
-    results.iter().cloned().sum()
+    bfs_reach(0, |n| neighbors(*n, &btns)).sum()
 }
 
-fn neighbors(v: u32, btns: &[Button], results: &mut HashSet<u32>) -> Vec<u32>
+fn neighbors(v: u32, btns: &[Button]) -> Vec<u32>
 {
     btns.iter()
         .map(|btn| btn.press(v))
         .filter(|n| *n != v)
-        .inspect(|n| { results.insert(*n); })
         .collect()
 }
 

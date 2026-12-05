@@ -60,14 +60,15 @@ fn buttons(input: &str) -> Vec<Button>
     use Button::*;
 
     input.split(' ')
-        .map(|s| {
-            match s[1..s.len() - 1].as_bytes() {
-                b"oct"              => Octal,
-                b"bksp"             => Backspace,
-                s1 if s1.len() == 1 => Literal(s1[0] - b'0'),
-                s1 if s1[0] == b'*' => Multiply(s1[1] - b'0'),
-                s1 if s1[0] == b'/' => Divide(s1[1] - b'0'),
-                s1                  => Replace(s1[0] - b'0', s1[3] - b'0')
+        .map(|btn| {
+            let b = btn[1..btn.len() - 1].as_bytes();
+            match b {
+                b"oct"            => Octal,
+                b"bksp"           => Backspace,
+                s if s.len() == 1 => Literal(s[0] - b'0'),
+                s if s[0] == b'*' => Multiply(s[1] - b'0'),
+                s if s[0] == b'/' => Divide(s[1] - b'0'),
+                s                 => Replace(s[0] - b'0', s[3] - b'0')
             }
         })
         .collect()

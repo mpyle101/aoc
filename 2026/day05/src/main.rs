@@ -84,10 +84,7 @@ fn buttons(input: &str) -> Vec<Button>
             } else if s1[0] == b'/' {
                 Divide(s1[1] - b'0')
             } else {
-                Replace(
-                    format!("{}", s1[0] - b'0'),
-                    format!("{}", s1[3] - b'0'),
-                )
+                Replace(s1[0] - b'0', s1[3] - b'0')
             }
         })
         .collect()
@@ -100,11 +97,11 @@ enum Button {
     Backspace,
     Multiply(u8),
     Divide(u8),
-    Replace(String, String)
+    Replace(u8, u8)
 }
 
 impl Button {
-    fn press(&self, v: u32) -> u32
+    fn press(&self, mut v: u32) -> u32
     {
         use Button::*;
 
@@ -114,13 +111,29 @@ impl Button {
             Divide(n)   => v / *n as u32,
             Backspace   => if v == 0 { 0 } else { v / 10 }
             Octal       => {
-                let s = format!("{v:o}");
-                s.parse::<u32>().unwrap()
+                let mut d = 1;
+                let mut n = 0;
+                while v > 0 {
+                    let digit = v % 8;
+                    n += digit * d;
+                    v /= 8;
+                    d *= 10;
+                }
+
+                n
             }
+            Replace(n1, n2) if v == 0 => if *n1 == 0 { *n2 as u32 } else { 0 },
             Replace(n1, n2) => {
-                let s1 = format!("{v}");
-                let s2 = s1.replace(n1, n2);
-                s2.parse::<u32>().unwrap()
+                let mut d = 1;
+                let mut n = 0;
+                while v > 0 {
+                    let digit = v % 10;
+                    n += if digit == *n1 as u32 { *n2 as u32 * d} else { digit * d };
+                    v /= 10;
+                    d *= 10;
+                }
+
+                n
             }
         };
 

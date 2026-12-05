@@ -61,19 +61,13 @@ fn buttons(input: &str) -> Vec<Button>
 
     input.split(' ')
         .map(|s| {
-            let s1 = &s[1..s.len() - 1].as_bytes();
-            if s1.len() == 1 {
-                Literal(s1[0] - b'0')
-            } else if s1 == b"oct" {
-                Octal
-            } else if s1 == b"bksp" {
-                Backspace
-            } else if s1[0] == b'*' {
-                Multiply(s1[1] - b'0')
-            } else if s1[0] == b'/' {
-                Divide(s1[1] - b'0')
-            } else {
-                Replace(s1[0] - b'0', s1[3] - b'0')
+            match s[1..s.len() - 1].as_bytes() {
+                b"oct"              => Octal,
+                b"bksp"             => Backspace,
+                s1 if s1.len() == 1 => Literal(s1[0] - b'0'),
+                s1 if s1[0] == b'*' => Multiply(s1[1] - b'0'),
+                s1 if s1[0] == b'/' => Divide(s1[1] - b'0'),
+                s1                  => Replace(s1[0] - b'0', s1[3] - b'0')
             }
         })
         .collect()

@@ -1,3 +1,5 @@
+#![allow(dead_code)]
+
 fn main()
 {
     use std::time::Instant;
@@ -47,6 +49,24 @@ fn part_two(input: &str) -> usize
     0
 }
 
+fn part_one_a(input: &str) -> usize
+{
+    input.lines()
+        .map(|bc| {
+            (1..=bc.len())
+                .find(|&n| valid(bc, n))
+                .unwrap()
+        })
+        .sum()
+}
+
+fn part_two_a(input: &str) -> usize
+{
+    let bc = input.replace("\n", "");
+
+    (1..=bc.len()).find(|&n| valid(&bc, n)).unwrap()
+}
+
 fn is_simple(s: &str) -> bool
 {
     let n = s.chars().filter(|c| *c == '?').count();
@@ -79,6 +99,30 @@ fn success(s: &str, pat: &str) -> bool
             .zip(s.chars().cycle())
             .all(|(c1, c2)| c1 == c2 || c1 == '?')
     }
+}
+
+fn valid(bc: &str, n: usize) -> bool
+{
+    let mut slots = vec![None; n];
+
+    for (i, c) in bc.chars().enumerate() {
+        if c == '?' {
+            continue;
+        }
+
+        let slot = i % n;
+        let color = &mut slots[slot];
+
+        if let Some(existing) = color {
+            if *existing != c {
+                return false;
+            }
+        } else {
+            *color = Some(c);
+        }
+    }
+
+    true
 }
 
 

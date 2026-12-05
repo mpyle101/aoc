@@ -85,15 +85,15 @@ fn buttons(input: &str) -> Vec<Button>
 #[derive(Debug)]
 enum Button {
     Literal(u8),
-    Octal,
-    Backspace,
     Multiply(u8),
     Divide(u8),
+    Octal,
+    Backspace,
     Replace(u8, u8)
 }
 
 impl Button {
-    fn press(&self, mut v: u32) -> u32
+    fn press(&self, v: u32) -> u32
     {
         use Button::*;
 
@@ -101,35 +101,12 @@ impl Button {
             Literal(n)  => v * 10 + *n as u32,
             Multiply(n) => v * *n as u32,
             Divide(n)   => v / *n as u32,
-            Backspace   => if v == 0 { 0 } else { v / 10 }
-            Octal       => {
-                let mut d = 1;
-                let mut n = 0;
-                while v > 0 {
-                    let digit = v % 8;
-                    n += digit * d;
-                    v /= 8;
-                    d *= 10;
-                }
-
-                n
-            }
-            Replace(n1, n2) if v == 0 => if *n1 == 0 { *n2 as u32 } else { 0 },
-            Replace(n1, n2) => {
-                let mut d = 1;
-                let mut n = 0;
-                while v > 0 {
-                    let digit = v % 10;
-                    n += if digit == *n1 as u32 { *n2 as u32 * d} else { digit * d };
-                    v /= 10;
-                    d *= 10;
-                }
-
-                n
-            }
+            Backspace   => if v == 0 { 0 } else { v / 10 },
+            Octal       => to_octal(v),
+            Replace(n1, n2) => replace(v, *n1, *n2),
         };
 
-        // Screen can only display 4 digits
+        // The screen can only display 4 digits
         if v1 > 9999 { v } else { v1 }
     }
 }
@@ -149,6 +126,43 @@ impl fmt::Display for Button {
         }
     }
 }
+
+fn to_octal(mut v: u32) -> u32
+{
+    let mut d = 1;
+    let mut n = 0;
+    while v > 0 {
+        let digit = v % 8;
+        n += digit * d;
+        v /= 8;
+        d *= 10;
+    }
+
+    n
+}
+
+fn replace(mut v: u32, n1: u8, n2: u8) -> u32
+{
+    if v == 0 {
+        if n1 == 0 {
+            n2 as u32
+        } else {
+            0
+        }
+    } else {
+        let mut d = 1;
+        let mut n = 0;
+        while v > 0 {
+            let digit = v % 10;
+            n += if digit == n1 as u32 { n2 as u32 * d } else { digit * d };
+            v /= 10;
+            d *= 10;
+        }
+
+        n
+    }
+}
+
 
 #[cfg(test)]
 mod tests {

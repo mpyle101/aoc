@@ -1,3 +1,4 @@
+use std::collections::HashSet;
 use std::fmt;
 
 fn main()
@@ -47,22 +48,25 @@ fn part_two(input: &str) -> u32
 
     let btns = buttons(input);
 
-    let mut results = 0;
+    let mut results = HashSet::with_capacity(1000);
 
-    for v in 1..=9999 {
-        if dfs(0, |n| neighbors(*n, &btns), |n| *n == v).is_some() {
-            results += v;
+    for v in (1..=9999).rev() {
+        if !results.contains(&v) {
+            if dfs(0, |n| neighbors(*n, &btns, &mut results), |n| *n == v).is_some() {
+                results.insert(v);
+            }
         }
     }
 
-    results
+    results.iter().cloned().sum()
 }
 
-fn neighbors(v: u32, btns: &[Button]) -> Vec<u32>
+fn neighbors(v: u32, btns: &[Button], results: &mut HashSet<u32>) -> Vec<u32>
 {
     btns.iter()
         .map(|btn| btn.press(v))
         .filter(|n| *n != v)
+        .inspect(|n| { results.insert(*n); })
         .collect()
 }
 

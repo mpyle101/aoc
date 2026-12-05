@@ -52,10 +52,7 @@ fn part_two(input: &str) -> u32
 
 fn neighbors(v: u32, btns: &[Button]) -> Vec<u32>
 {
-    btns.iter()
-        .map(|btn| btn.press(v))
-        .filter(|n| *n != v)
-        .collect()
+    btns.iter().map(|btn| btn.press(v)).collect()
 }
 
 fn buttons(input: &str) -> Vec<Button>

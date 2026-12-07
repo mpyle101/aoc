@@ -1,8 +1,9 @@
 #![allow(dead_code)]
 use std::collections::HashMap;
 
-type Values<'a> = HashMap<&'a str, (i32, i32)>;
-type Locations<'a> = HashMap<&'a str, Location<'a>>;
+type Cache<'a> = HashMap<&'a str, (i32, i32)>;
+type Instructions<'a> = HashMap<&'a str, Instruction<'a>>;
+type InstructionList<'a> = HashMap<&'a str, Vec<Instruction<'a>>>;
 
 fn main()
 {
@@ -21,108 +22,162 @@ fn main()
 
 fn part_one(input: &str) -> (i32, i32)
 {
-    let locs = load(input);
-    let mut vals = HashMap::new();
-    let shovel = locs.get("SHOVEL").unwrap();
+    use Instruction::*;
 
-    shovel.eval(&locs, &mut vals)
-}
-
-fn part_two(input: &str) -> (i32, i32)
-{
-    let locs = load(input);
-    let mut vals = HashMap::new();
-    let x = locs.get("X").unwrap();
-
-    x.eval(&locs, &mut vals)
-}
-
-#[derive(Debug)]
-enum Location<'a> {
-    At(&'a str, i32, i32),
-    From(&'a str, i32, i32, &'a str),
-    Between(&'a str, &'a str, &'a str)
-}
-
-impl<'a> Location<'a> {
-    fn eval(&self, locs: &Locations<'a>, vals: &mut Values<'a>) -> (i32, i32)
-    {
-        //println!("{:?}", self);
-        if let Some(v) = vals.get(self.loc()) {
-            *v
-        } else {
-            match self {
-                Location::At(loc, x, y) => {
-                    let p = (*x, *y);
-                    vals.insert(loc, p);
-                    p
-                },
-                Location::From(loc, dx, dy, a) => {
-                    let act = locs.get(a).unwrap();
-                    let (x1, y1) = act.eval(locs, vals);
-                    let p = (x1 + dx, y1 + dy);
-                    vals.insert(loc, p);
-                    p
-                }
-                Location::Between(loc, a1, a2) => {
-                    let act = locs.get(a1).unwrap();
-                    let (x1, y1) = act.eval(locs, vals);
-                    let act = locs.get(a2).unwrap();
-                    let (x2, y2) = act.eval(locs, vals);
-                    let dx = x1.abs_diff(x2) as i32;
-                    let dy = y1.abs_diff(y2) as i32;
-                    let p = (x1.min(x2) + dx / 2, y1.min(y2) + dy / 2);
-                    vals.insert(loc, p);
-                    p
-                }
-            }
-        }
-    }
-
-    fn loc(&self) -> &str
-    {
-        match self {
-            Location::At(loc, _, _)      => loc,
-            Location::From(loc, _, _, _) => loc,
-            Location::Between(loc, _, _) => loc,
-        }
-    }
-}
-
-fn load(input: &str) -> Locations<'_>
-{
-    input.lines()
-        .map(|s| {
-            let mut iter = s.split(' ');
-            let loc = iter.next().unwrap();
+    let mut cache = Cache::new();
+    let m: Instructions = input.lines()
+        .map(|line| {
+            let mut iter = line.split(' ');
+            let l = iter.next().unwrap();
             iter.next();    // is
-            let act = iter.next().unwrap();
-            if act == "at" {
+            let s = iter.next().unwrap();
+            if s == "at" {
                 let (sx, sy) = iter.next().unwrap().split_once(',').unwrap();
                 let x = sx.parse::<i32>().unwrap();
                 let y = sy.parse::<i32>().unwrap();
-                (loc, Location::At(loc, x, y))
-            } else if act == "between" {
+                cache.insert(l, (x, y));
+                (l, At(l, x, y))
+            } else if s == "between" {
                 let s1 = iter.next().unwrap();
                 iter.next(); // and
                 let s2 = iter.next().unwrap();
-                (loc, Location::Between(loc, s1, s2))
+                (l, Between(l, s1, s2))
             } else {
-                let (sx, sy) = act.split_once(',').unwrap();
+                let (sx, sy) = s.split_once(',').unwrap();
                 let dx = sx.parse::<i32>().unwrap();
                 let dy = sy.parse::<i32>().unwrap();
                 iter.next(); // from
                 let s1 = iter.next().unwrap();
-
-                if s1 == "X" {
-                    ("X", Location::From("X", -dx, -dy, loc))
-                } else {
-                    (loc, Location::From(loc, dx, dy, s1))
-
-                }
+                (l, From(l, dx, dy, s1))
             }
         })
-        .collect()
+        .collect();
+
+    let shovel = m.get("SHOVEL").unwrap();
+
+    shovel.eval(&m, &mut cache).unwrap()
+}
+
+fn part_two(input: &str) -> (i32, i32)
+{
+    use Instruction::*;
+
+    let mut cache = Cache::new();
+    let _m: InstructionList = input.lines()
+        .fold(HashMap::new(), |mut m, line| {
+            let mut iter = line.split(' ');
+            let l = iter.next().unwrap();
+            iter.next();    // is
+            let s = iter.next().unwrap();
+            if s == "at" {
+                let (sx, sy) = iter.next().unwrap().split_once(',').unwrap();
+                let x = sx.parse::<i32>().unwrap();
+                let y = sy.parse::<i32>().unwrap();
+                cache.insert(l, (x, y));
+                m.entry(l).or_default().push(At(l, x, y));
+            } else if s == "between" {
+                let s1 = iter.next().unwrap();
+                iter.next(); // and
+                let s2 = iter.next().unwrap();
+                m.entry(l).or_default().push(Between(l, s1, s2));
+                m.entry(s1).or_default().push(LeftOf(s1, l, s2));
+                m.entry(s2).or_default().push(RightOf(s2, s1, l));
+            } else {
+                let (sx, sy) = s.split_once(',').unwrap();
+                let dx = sx.parse::<i32>().unwrap();
+                let dy = sy.parse::<i32>().unwrap();
+                iter.next(); // from
+                let s1 = iter.next().unwrap();
+                m.entry(l).or_default().push(From(l, dx, dy, s1));
+                m.entry(s1).or_default().push(From(s1, -dx, -dy, l));
+            }
+
+            m
+        });
+
+    (0, 0)
+}
+
+#[derive(Debug)]
+enum Instruction<'a> {
+    At(&'a str, i32, i32),
+    From(&'a str, i32, i32, &'a str),
+    LeftOf(&'a str, &'a str, &'a str),
+    RightOf(&'a str, &'a str, &'a str),
+    Between(&'a str, &'a str, &'a str),
+}
+
+impl<'a> Instruction<'a> {
+    fn eval(&self, m: &Instructions<'a>, cache: &mut Cache<'a>) -> Option<(i32, i32)>
+    {
+        use Instruction::*;
+
+        if let Some(v) = cache.get(self.label()) {
+            Some(*v)
+        } else {
+            match self {
+                At(_, x, y) => Some((*x, *y)),
+                From(l, dx, dy, a) => {
+                    let ins = m.get(a)?;
+                    let (x1, y1) = ins.eval(m, cache)?;
+                    let p = (x1 + *dx, y1 + *dy);
+
+                    cache.insert(l, p);
+                    Some(p)
+                }
+                LeftOf(l, a, b) => {
+                    let ins = m.get(a)?;
+                    let (x1, y1) = ins.eval(m, cache)?;
+                    let ins = m.get(b)?;
+                    let (x2, y2) = ins.eval(m, cache)?;
+                    let dx = x2 - x1;
+                    let dy = y2 - y1;
+                    let p = (x1 - dx, y1 - dy);
+
+                    cache.insert(l, p);
+                    Some(p)
+                }
+                RightOf(l, a, b) => {
+                    let ins = m.get(a)?;
+                    let (x1, y1) = ins.eval(m, cache)?;
+                    let ins = m.get(b)?;
+                    let (x2, y2) = ins.eval(m, cache)?;
+                    let dx = x2 - x1;
+                    let dy = y2 - y1;
+                    let p = (x1 + dx, y1 + dy);
+
+                    cache.insert(l, p);
+                    Some(p)
+                }
+                Between(l, a, b) => {
+                    let ins = m.get(a)?;
+                    let (x1, y1) = ins.eval(m, cache)?;
+                    let ins = m.get(b)?;
+                    let (x2, y2) = ins.eval(m, cache)?;
+                    let dx = x2 - x1;
+                    let dy = y2 - y1;
+                    let p = (x1 + dx / 2, y1 + dy / 2);
+
+                    cache.insert(l, p);
+                    Some(p)
+                }
+            }
+        }
+
+    }
+
+    fn label(&self) -> &str
+    {
+        use Instruction::*;
+
+        match self {
+            At(s, ..)      => s,
+            From(s, ..)    => s,
+            LeftOf(s, ..)  => s,
+            RightOf(s, ..) => s,
+            Between(s, ..) => s,
+        }
+    }
 }
 
 

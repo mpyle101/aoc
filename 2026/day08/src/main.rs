@@ -48,6 +48,8 @@ fn part_two(input: &str) -> String
     let seed = ss.to_string();
     let l1 = seed.len();
 
+    // Figure out how many times we'd need to bump the seed to
+    // generate a long enough string.
     let mut n = 0;
     let mut l = 0;
     while l < start + length {
@@ -55,6 +57,8 @@ fn part_two(input: &str) -> String
         l = l1 + ((n * (n - 1)) / 2) + n;
     }
 
+    // Extend the seed long enough to cover getting N characters
+    // from position N.
     let mut m = 1;
     let mut seed = ss.to_string();
     while seed.len() < n * 2 {
@@ -64,6 +68,10 @@ fn part_two(input: &str) -> String
         m += 1;
     }
 
+    // The password is located at an offset from the N position based
+    // on what the length of the seed string would be and the password
+    // start and length. Grab that chunk and reverse it and that's the
+    // password.
     let i = n + l - start - length;
     let pword = seed[i..i + length].chars().rev().collect::<String>();
 

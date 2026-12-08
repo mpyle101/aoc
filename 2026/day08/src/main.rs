@@ -2,7 +2,7 @@ fn main()
 {
     use std::time::Instant;
 
-    let input = include_str!("../example.txt");
+    let input = include_str!("../input.txt");
 
     let t = Instant::now();
     let result = part_one(input);
@@ -42,21 +42,32 @@ fn part_two(input: &str) -> String
     let (_, s1) = iter.next().unwrap().split_once(": ").unwrap();
     let (_, s2) = iter.next().unwrap().split_once(": ").unwrap();
 
-    let start  = s1.parse::<usize>().unwrap();
+    let start  = s1.parse::<usize>().unwrap() + 100000000000000;
     let length = s2.parse::<usize>().unwrap();
 
-    let mut n = 1;
-    let mut seed = ss.to_string();
-    while seed.len() < (start + length) * 10 {
-        let i = n - 1;
-        let s = &seed[i..i + n].to_string();
-        s.chars().rev().for_each(|c| seed.push(c));
-        println!("{seed}");
-        n += 1;
-    }
-    println!("{seed}");
+    let seed = ss.to_string();
+    let l1 = seed.len();
 
-    seed[start - 1..start + length - 1].into()
+    let mut n = 0;
+    let mut l = 0;
+    while l < start + length {
+        n += 1;
+        l = l1 + ((n * (n - 1)) / 2) + n;
+    }
+
+    let mut m = 1;
+    let mut seed = ss.to_string();
+    while seed.len() < n * 2 {
+        let i = m - 1;
+        let s = &seed[i..i + m].to_string();
+        s.chars().rev().for_each(|c| seed.push(c));
+        m += 1;
+    }
+
+    let i = n + l - start - length;
+    let pword = seed[i..i + length].chars().rev().collect::<String>();
+
+    pword
 }
 
 
@@ -69,6 +80,13 @@ mod tests {
     {
         let input = include_str!("../input.txt");
         assert_eq!(part_one(input), "kqrbhfpvqrpfkqrb".to_string());
+    }
+
+    #[test]
+    fn input_part_two()
+    {
+        let input = include_str!("../input.txt");
+        assert_eq!(part_two(input), "bhffprqvpbhqkfqv".to_string());
     }
 
     #[test]

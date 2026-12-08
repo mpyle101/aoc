@@ -49,7 +49,8 @@ fn part_two(input: &str) -> String
     let l1 = seed.len();
 
     // Figure out how many times we'd need to bump the seed to
-    // generate a long enough string.
+    // generate a long enough string. 'l' is what the length of
+    // the seed string would be after N appends.
     let mut n = 0;
     let mut l = 0;
     while l < start + length {

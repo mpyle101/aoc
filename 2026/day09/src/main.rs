@@ -45,19 +45,20 @@ fn part_two(input: &str) -> usize
 
     let board = deduce(&board);
     let p = dfs(
-        (0, board),
-        |(i, b)| boards(b, *i),
-        |(_, b)| connected(b)
+        (board, 0, 'U'),
+        |(b, i, d)| boards(b, *i, *d),
+        |(b, _, _)| b.damaged().count() == 0
     ).unwrap();
 
-    let b = &p.last().unwrap().1;
+    let b = &p.last().unwrap().0;
     b.print_time()
 }
 
-fn boards(b: &Board, i: usize) -> Vec<(usize, Board)>
+fn boards(b: &Board, i: usize, d: char) -> Vec<(Board, usize, char)>
 {
-    if !b.safe(i) { return vec![] }
-    if b[i] != b'.' { return vec![(i + 1, b.clone())] }
+    if let Some((i2, d2)) = b.next_tile(i, d) {
+        return vec![(b.clone(), i2, d2)]
+    }
 
     let mut traces = Vec::with_capacity(6);
     calc_traces(b, i, &mut traces);
@@ -66,8 +67,7 @@ fn boards(b: &Board, i: usize) -> Vec<(usize, Board)>
         .fold(vec![], |mut v, c| {
             let mut b1 = b.clone();
             b1[i] = *c;
-            let board = deduce(&b1);
-            v.push((i + 1, board));
+            v.push((b1, i, d));
             v
         })
 }
@@ -96,24 +96,6 @@ fn deduce(b: &Board) -> Board
     }
 
     board
-}
-
-fn connected(b: &Board) -> bool
-{
-    use std::collections::HashSet;
-
-    if b.damaged().count() != 0 {
-        return false;
-    }
-
-    let mut visited = HashSet::from([0]);
-    let (mut i, mut d) = b.next_tile(0, 'U');
-
-    while visited.insert(i) {
-        (i, d) = b.next_tile(i, d);
-    }
-
-    visited.len() == b.len() - b.rocks
 }
 
 fn calc_traces(b: &Board, i: usize, v: &mut Vec<u8>) -> usize
@@ -233,22 +215,22 @@ impl Board {
         a
     }
 
-    fn next_tile(&self, i: usize, d: char) -> (usize, char)
+    fn next_tile(&self, i: usize, d: char) -> Option<(usize, char)>
     {
         match (self[i], d) {
-            (b'|', 'D') => (i + self.ncols, 'D'),
-            (b'|', 'U') => (i - self.ncols, 'U'),
-            (b'-', 'L') => (i + 1, 'L'),
-            (b'-', 'R') => (i - 1, 'R'),
-            (b'F', 'R') => (i + self.ncols, 'D'),
-            (b'F', 'U') => (i + 1, 'L'),
-            (b'7', 'L') => (i + self.ncols, 'D'),
-            (b'7', 'U') => (i - 1, 'R'),
-            (b'L', 'D') => (i + 1, 'L'),
-            (b'L', 'R') => (i - self.ncols, 'U'),
-            (b'J', 'L') => (i - self.ncols, 'U'),
-            (b'J', 'D') => (i - 1, 'R'),
-            _ => panic!()
+            (b'|', 'D') => Some((i + self.ncols, 'D')),
+            (b'|', 'U') => Some((i - self.ncols, 'U')),
+            (b'-', 'L') => Some((i + 1, 'L')),
+            (b'-', 'R') => Some((i - 1, 'R')),
+            (b'F', 'R') => Some((i + self.ncols, 'D')),
+            (b'F', 'U') => Some((i + 1, 'L')),
+            (b'7', 'L') => Some((i + self.ncols, 'D')),
+            (b'7', 'U') => Some((i - 1, 'R')),
+            (b'L', 'D') => Some((i + 1, 'L')),
+            (b'L', 'R') => Some((i - self.ncols, 'U')),
+            (b'J', 'L') => Some((i - self.ncols, 'U')),
+            (b'J', 'D') => Some((i - 1, 'R')),
+            _ => None
         }
     }
 

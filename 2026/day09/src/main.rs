@@ -19,17 +19,15 @@ fn part_one(input: &str) -> usize
 {
     let mut nrows = 0;
     let mut ncols = 0;
-    let board = input.lines()
+    let v = input.lines()
         .inspect(|l| { nrows += 1; ncols = l.len() })
         .fold(Vec::with_capacity(20000), |mut v, l| {
             v.extend_from_slice(l.as_bytes()); v
         });
+    let board = Board::new(v, nrows, ncols);
 
-    let board = deduce(&board, nrows, ncols);
-    board.iter()
-        .enumerate()
-        .map(|(i, c)| print_time(i, *c, ncols))
-        .sum()
+    let board = deduce(&board);
+    board.print_time()
 }
 
 fn part_two(input: &str) -> usize
@@ -38,54 +36,46 @@ fn part_two(input: &str) -> usize
 
     let mut nrows = 0;
     let mut ncols = 0;
-    let board = input.lines()
+    let v = input.lines()
         .inspect(|l| { nrows += 1; ncols = l.len() })
         .fold(Vec::with_capacity(20000), |mut v, l| {
             v.extend_from_slice(l.as_bytes()); v
         });
+    let board = Board::new(v, nrows, ncols);
 
-    let rocks = board.iter().filter(|c| **c == b'#').count();
-    let board = deduce(&board, nrows, ncols);
+    let board = deduce(&board);
     let p = dfs(
         (0, board),
-        |(i, b)| boards(b, *i, nrows, ncols),
-        |(_, b)| connected(b, ncols, rocks)
+        |(i, b)| boards(b, *i),
+        |(_, b)| connected(b)
     ).unwrap();
 
     let b = &p.last().unwrap().1;
-    print(b, ncols);
-    b.iter()
-        .enumerate()
-        .map(|(i, c)| print_time(i, *c, ncols))
-        .sum()
+    b.print_time()
 }
 
-fn boards(b: &[u8], i: usize, nrows: usize, ncols: usize) -> Vec<(usize, Vec<u8>)>
+fn boards(b: &Board, i: usize) -> Vec<(usize, Board)>
 {
-    if i >= nrows * ncols { return vec![] }
-    if b[i] != b'.' { return vec![(i + 1, b.to_vec())] }
+    if !b.safe(i) { return vec![] }
+    if b[i] != b'.' { return vec![(i + 1, b.clone())] }
 
     let mut traces = Vec::with_capacity(6);
-    calc_traces(&mut traces, i, b, nrows, ncols);
+    calc_traces(b, i, &mut traces);
 
     traces.iter()
         .fold(vec![], |mut v, c| {
-            let mut b1 = b.to_vec();
+            let mut b1 = b.clone();
             b1[i] = *c;
-            let board = deduce(&b1, nrows, ncols);
+            let board = deduce(&b1);
             v.push((i + 1, board));
             v
         })
 }
 
-fn deduce(b: &[u8], nrows: usize, ncols: usize) -> Vec<u8>
+fn deduce(b: &Board) -> Board
 {
-    let mut board = b.to_vec();
-    let mut damaged = board.iter()
-        .enumerate()
-        .filter(|(_, c)| **c == b'.')
-        .map(|(i, _)| i)
-        .collect::<Vec<_>>();
+    let mut board = b.clone();
+    let mut damaged = b.damaged().collect::<Vec<_>>();
 
     let mut count = 0;
     let mut traces = Vec::with_capacity(6);
@@ -95,62 +85,40 @@ fn deduce(b: &[u8], nrows: usize, ncols: usize) -> Vec<u8>
 
         for n in 0..damaged.len() {
             let i = damaged[n];
-            if calc_traces(&mut traces, i, &board, nrows, ncols) == 1 {
+            if calc_traces(&board, i, &mut traces) == 1 {
                 board[i] = traces[0];
             }
             traces.clear();
         }
 
         damaged.clear();
-        board.iter()
-            .enumerate()
-            .filter(|(_, c)| **c == b'.')
-            .for_each(|(i, _)| damaged.push(i));
+        damaged.extend(board.damaged());
     }
 
     board
 }
 
-fn connected(b: &[u8], ncols: usize, rocks: usize) -> bool
+fn connected(b: &Board) -> bool
 {
     use std::collections::HashSet;
 
-    if b.iter().filter(|c| **c == b'.').count() != 0 {
+    if b.damaged().count() != 0 {
         return false;
     }
 
     let mut visited = HashSet::from([0]);
-    let (mut i, mut d) = next_tile(b, 0, 'U', ncols);
+    let (mut i, mut d) = b.next_tile(0, 'U');
 
     while visited.insert(i) {
-        (i, d) = next_tile(b, i, d, ncols);
+        (i, d) = b.next_tile(i, d);
     }
 
-    visited.len() == b.len() - rocks
+    visited.len() == b.len() - b.rocks
 }
 
-fn next_tile(b: &[u8], i: usize, d: char, ncols: usize) -> (usize, char)
+fn calc_traces(b: &Board, i: usize, v: &mut Vec<u8>) -> usize
 {
-    match (b[i], d) {
-        (b'|', 'D') => (i + ncols, 'D'),
-        (b'|', 'U') => (i - ncols, 'U'),
-        (b'-', 'L') => (i + 1, 'L'),
-        (b'-', 'R') => (i - 1, 'R'),
-        (b'F', 'R') => (i + ncols, 'D'),
-        (b'F', 'U') => (i + 1, 'L'),
-        (b'7', 'L') => (i + ncols, 'D'),
-        (b'7', 'U') => (i - 1, 'R'),
-        (b'L', 'D') => (i + 1, 'L'),
-        (b'L', 'R') => (i - ncols, 'U'),
-        (b'J', 'L') => (i - ncols, 'U'),
-        (b'J', 'D') => (i - 1, 'R'),
-        _ => panic!()
-    }
-}
-
-fn calc_traces(v: &mut Vec<u8>, i: usize, b: &[u8], nrows: usize, ncols: usize) -> usize
-{
-    let [t, l, b, r] = neighbors(&b, i, nrows, ncols);
+    let [t, l, b, r] = b.neighbors(i);
 
     if (t == b'.' || t == b'|' || t == b'F' || t == b'7') &&
        (l == b'.' || l == b'|' || l == b'7' || l == b'J' || l == b'#') &&
@@ -197,20 +165,6 @@ fn calc_traces(v: &mut Vec<u8>, i: usize, b: &[u8], nrows: usize, ncols: usize) 
     v.len()
 }
 
-fn neighbors(b: &[u8], i: usize, nrows: usize, ncols: usize) -> [u8;4]
-{
-    let mut a = [b'#';4]; // top, left, bottom, right
-
-    let (r, c) = (i / ncols, i % ncols);
-
-    if r > 0 { a[0] = b[i - ncols] }
-    if c > 0 { a[1] = b[i - 1] }
-    if r < nrows - 1 { a[2] = b[i + ncols] }
-    if c < ncols - 1 { a[3] = b[i + 1] }
-
-    a
-}
-
 fn print_time(i: usize, c: u8, ncols: usize) -> usize
 {
     let n = match c {
@@ -227,16 +181,112 @@ fn print_time(i: usize, c: u8, ncols: usize) -> usize
     n * (1 + r + (c * 1000))
 }
 
-fn print(b: &[u8], ncols: usize)
-{
-    b.iter().enumerate().for_each(|(i, c)|
-        if (i + 1) % ncols == 0 {
-            println!("{}", *c as char);
-        } else {
-            print!("{}", *c as char);
+#[derive(Clone, Eq, Hash, PartialEq)]
+struct Board {
+    tiles: Vec<u8>,
+    nrows: usize,
+    ncols: usize,
+    pub rocks: usize,
+}
+
+impl Board {
+    fn new(tiles: Vec<u8>, nrows: usize, ncols: usize) -> Self
+    {
+        let rocks = tiles.iter().filter(|c| **c == b'#').count();
+        Self { tiles, nrows, ncols, rocks }
+    }
+
+    fn len(&self) -> usize
+    {
+        self.tiles.len()
+    }
+
+    fn pos(&self, i: usize) -> (usize, usize)
+    {
+        (i / self.ncols, i % self.ncols)
+    }
+
+    fn safe(&self, i: usize) -> bool
+    {
+        i < self.nrows * self.ncols
+    }
+
+    fn damaged(&self) -> impl Iterator<Item = usize>
+    {
+        self.tiles.iter()
+            .enumerate()
+            .filter(|(_, c)| **c == b'.')
+            .map(|(i, _)| i)
+    }
+
+    fn neighbors(&self, i: usize) -> [u8;4]
+    {
+        let mut a = [b'#';4]; // top, left, bottom, right
+
+        let (r, c) = self.pos(i);
+
+        if r > 0 { a[0] = self[i - self.ncols] }
+        if c > 0 { a[1] = self[i - 1] }
+        if r < self.nrows - 1 { a[2] = self[i + self.ncols] }
+        if c < self.ncols - 1 { a[3] = self[i + 1] }
+
+        a
+    }
+
+    fn next_tile(&self, i: usize, d: char) -> (usize, char)
+    {
+        match (self[i], d) {
+            (b'|', 'D') => (i + self.ncols, 'D'),
+            (b'|', 'U') => (i - self.ncols, 'U'),
+            (b'-', 'L') => (i + 1, 'L'),
+            (b'-', 'R') => (i - 1, 'R'),
+            (b'F', 'R') => (i + self.ncols, 'D'),
+            (b'F', 'U') => (i + 1, 'L'),
+            (b'7', 'L') => (i + self.ncols, 'D'),
+            (b'7', 'U') => (i - 1, 'R'),
+            (b'L', 'D') => (i + 1, 'L'),
+            (b'L', 'R') => (i - self.ncols, 'U'),
+            (b'J', 'L') => (i - self.ncols, 'U'),
+            (b'J', 'D') => (i - 1, 'R'),
+            _ => panic!()
         }
-    );
-    println!();
+    }
+
+    fn print_time(&self) -> usize
+    {
+        self.tiles.iter()
+            .enumerate()
+            .map(|(i, c)| print_time(i, *c, self.ncols))
+            .sum()
+    }
+
+    fn print(&self)
+    {
+        self.tiles.iter().enumerate().for_each(|(i, c)|
+            if (i + 1) % self.ncols == 0 {
+                println!("{}", *c as char);
+            } else {
+                print!("{}", *c as char);
+            }
+        );
+        println!();
+    }
+}
+
+impl std::ops::Index<usize> for Board {
+    type Output = u8;
+
+    fn index(&self, i: usize) -> &Self::Output
+    {
+        &self.tiles[i]
+    }
+}
+
+impl std::ops::IndexMut<usize> for Board {
+    fn index_mut(&mut self, i: usize) -> &mut Self::Output
+    {
+        &mut self.tiles[i]
+    }
 }
 
 

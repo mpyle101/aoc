@@ -54,24 +54,6 @@ fn part_two(input: &str) -> usize
     b.print_time()
 }
 
-fn boards(b: &Board, i: usize, d: char) -> Vec<(Board, usize, char)>
-{
-    if let Some((i2, d2)) = b.next_tile(i, d) {
-        return vec![(b.clone(), i2, d2)]
-    }
-
-    let mut traces = Vec::with_capacity(6);
-    calc_traces(b, i, &mut traces);
-
-    traces.iter()
-        .fold(vec![], |mut v, c| {
-            let mut b1 = b.clone();
-            b1[i] = *c;
-            v.push((b1, i, d));
-            v
-        })
-}
-
 fn deduce(b: &Board) -> Board
 {
     let mut board = b.clone();
@@ -96,6 +78,24 @@ fn deduce(b: &Board) -> Board
     }
 
     board
+}
+
+fn boards(b: &Board, i: usize, d: char) -> Vec<(Board, usize, char)>
+{
+    if let Some((i2, d2)) = b.next_tile(i, d) {
+        return vec![(b.clone(), i2, d2)]
+    }
+
+    let mut traces = Vec::with_capacity(6);
+    calc_traces(b, i, &mut traces);
+
+    traces.iter()
+        .fold(vec![], |mut v, c| {
+            let mut b1 = b.clone();
+            b1[i] = *c;
+            v.push((b1, i, d));
+            v
+        })
 }
 
 fn calc_traces(b: &Board, i: usize, v: &mut Vec<u8>) -> usize

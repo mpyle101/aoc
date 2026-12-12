@@ -61,40 +61,36 @@ fn part_two(input: &str) -> (i32, i32)
 {
     use Formula::*;
 
-    let mut b = vec![];
-
     let mut cache = Cache::new();
     let mut v = input.lines()
         .fold(Vec::new(), |mut v, line| {
             let mut iter = line.split(' ');
-            let l = iter.next().unwrap();
+            let a = iter.next().unwrap();
             iter.next();    // is
             let s = iter.next().unwrap();
             if s == "at" {
                 let (sx, sy) = iter.next().unwrap().split_once(',').unwrap();
                 let x = sx.parse::<i32>().unwrap();
                 let y = sy.parse::<i32>().unwrap();
-                cache.insert(l, (x, y));
+                cache.insert(a, (x, y));
             } else if s == "between" {
-                let s1 = iter.next().unwrap();
+                let b = iter.next().unwrap();
                 iter.next(); // and
-                let s2 = iter.next().unwrap();
-                b.push((l, s1, s2));
-                v.push(Between(l, s1, s2));
+                let c = iter.next().unwrap();
+                v.push(Between(a, b, c));
             } else {
                 let (sx, sy) = s.split_once(',').unwrap();
                 let dx = sx.parse::<i32>().unwrap();
                 let dy = sy.parse::<i32>().unwrap();
                 iter.next(); // from
-                let s1 = iter.next().unwrap();
-                v.push(From(l, dx, dy, s1));
-                v.push(From(s1, -dx, -dy, l));
+                let b = iter.next().unwrap();
+                v.push(From(a, dx, dy, b));
             }
 
             v
         });
-
-    extend_formulas(&mut b, &mut v);
+    extend_formulas(&mut v);
+    v.iter().for_each(|f| println!("{f:?}"));
 
     let mut count = 0;
     while count != cache.len() {
@@ -102,66 +98,204 @@ fn part_two(input: &str) -> (i32, i32)
         v.iter().for_each(|i| { i.calc(&mut cache); });
     }
 
+    println!("\n{cache:?}\n");
+
+    println!("{}", cache.len());
     println!("{:?}", cache.contains_key("X"));
 
     (0, 0)
 }
 
-fn extend_formulas<'a>(b: &mut Vec<(&'a str, &'a str, &'a str)>, v: &mut Vec<Formula<'a>>)
+fn extend_formulas<'a>(v: &mut Vec<Formula<'a>>)
 {
     use Formula::*;
 
-    b.sort_by(|a, b| a.0.cmp(b.0));
-    for i in 0..b.len() - 2 {
-        let a = b[i];
-        let b = b[i+1];
-
-        if a.0 == b.0 && (a.1 != b.1 || a.2 != b.2) {
-            v.push(Between(a.0, b.1, b.2));
-            v.push(Between(b.0, a.1, b.1));
-
-            if a.1 == b.2 || a.2 == b.1 {
-                // Nonsense rules
-                // ("BVFPC", "SGQH", "SVQ") ("BVFPC", "SVQ", "GTG")
-                break;
+    let mut q = vec![];
+    for i in 0..v.len() {
+        let f = &v[i];
+        match f {
+            From(a, dx, dy, b) => {
+                q.push(From(b, -dx, -dy, a))
             }
+            Between(a, b, c) => {
+                q.push(LeftOf(b, a, c));
+                q.push(RightOf(c, a, b));
+            }
+            _ => {}
+        }
+    }
+    for i in 0..v.len() - 1 {
+        for j in i+1..v.len() {
+            match (&v[i], &v[j]) {
+                (Between(m, a, b), Between(n, c, d)) => {
+                    if m == n && a == c {
+                        q.push(From(b, 0, 0, d));
+                        q.push(From(d, 0, 0, b));
+                    }
+                    if m == n && b == d {
+                        q.push(From(a, 0, 0, c));
+                        q.push(From(c, 0, 0, a));
+                    }
+                    if a == c && b == d {
+                        q.push(From(m, 0, 0, d));
+                        q.push(From(m, 0, 0, n));
+                    }
+                    if m == n && a != c && b != d {
+                        q.push(ReflectA(a, b, d, d));
+                        q.push(ReflectB(b, a, d, d));
+                        q.push(ReflectC(c, a, b, d));
+                        q.push(ReflectD(d, a, b, c));
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
 
-            if a.1 == a.2 || b.1 == b.2 {
-                if a.1 != b.1 {
-                    v.push(From(a.1, 0, 0, b.1));
-                    v.push(From(b.1, 0, 0, a.1));
-                } else {
-                    v.push(From(a.2, 0, 0, b.2));
-                    v.push(From(b.2, 0, 0, a.2));
+    v.extend(q);
+    v.sort();
+    v.dedup();
+
+    let mut count = 0;
+    while count != v.len() {
+        count = v.len();
+        let mut q = vec![];
+
+        for i in 0..v.len() - 1 {
+            for j in i+1..v.len() {
+                match (&v[i], &v[j]) {
+                    (From(a1, dx1, dy1, b1), From(a2, dx2, dy2, b2)) => {
+                        if dx1 == dx2 && dy1 == dy2 {
+                            if a1 == a2 {
+                                q.push(From(b1, 0, 0, b2));
+                                q.push(From(b2, 0, 0, b1));
+                            }
+                            if b1 == b2 {
+                                q.push(From(a1, 0, 0, a2));
+                                q.push(From(a2, 0, 0, a1));
+                            }
+                        }
+                    }
+                    _ => {}
                 }
             }
         }
+
+        v.extend(q);
+        v.sort();
+        v.dedup();
     }
 
-    b.sort_by(|a, b| a.1.cmp(b.1));
-    for i in 0..b.len() - 2 {
-        let a = b[i];
-        let b = b[i+1];
+    let mut fm = v.iter()
+        .filter(|f| {
+            match f { From(..) => true, _ => false }
+        })
+        .map(|f| {
+            match f { From(a, _, _, b) => ((*a, *b), f.clone()), _ => panic!() }
+        })
+        .collect::<HashMap<_, _>>();
 
-        if a.1 == b.1 && a.2 == b.2 {
-            v.push(From(a.0, 0, 0, b.0));
-            v.push(From(b.0, 0, 0, a.0));
+    let mut count = 0;
+    while count != v.len() {
+        count = v.len();
+        let mut q = vec![];
+
+        for i in 0..v.len() - 1 {
+            for j in i+1..v.len() {
+                match (&v[i], &v[j]) {
+                    (Between(m, a, b), Between(n, c, d)) => {
+                        if let Some(f_ab) = fm.get(&(a, b)) {
+                            let f_ab = f_ab.clone();
+                            if let Some(f_cd) = fm.get(&(c, d)) {
+                                let f_cd = f_cd.clone();
+                                match (f_ab, f_cd) {
+                                    (From(_, x1, y1, _), From(_, x2, y2, _)) => {
+                                        if x1 == x2 && y1 == y2 {
+                                            q.push(From(m, x1, y1, n));
+                                            q.push(From(n, x1, y1, n));
+                                            fm.insert((m, n), From(m, x1, y1, n));
+                                            fm.insert((n, m), From(n, x1, y1, m));
+                                        }
+                                    }
+                                    _ => {}
+                                }
+                            }
+                        }
+                        if let Some(f_ac) = fm.get(&(a, c)) {
+                            let f_ac = f_ac.clone();
+                            if let Some(f_bd) = fm.get(&(b, d)) {
+                                let f_bd = f_bd.clone();
+                                match (f_ac, f_bd) {
+                                    (From(_, x1, y1, _), From(_, x2, y2, _)) => {
+                                        if x1 == x2 && y1 == y2 {
+                                            q.push(From(m, x1, y1, n));
+                                            q.push(From(n, x1, y1, n));
+                                            fm.insert((m, n), From(m, x1, y1, n));
+                                            fm.insert((n, m), From(n, x1, y1, m));
+                                        }
+                                    }
+                                    _ => {}
+                                }
+                            }
+                        }
+                        if let Some(f_ac) = fm.get(&(a, c)) {
+                            let f_ac = f_ac.clone();
+                            if let Some(f_mn) = fm.get(&(m, n)) {
+                                let f_mn = f_mn.clone();
+                                match (f_ac, f_mn) {
+                                    (From(_, x1, y1, _), From(_, x2, y2, _)) => {
+                                        if x1 == x2 && y1 == y2 {
+                                            q.push(From(b, x1, y1, d));
+                                            q.push(From(d, x1, y1, b));
+                                            fm.insert((b, d), From(b, x1, y1, d));
+                                            fm.insert((d, b), From(d, x1, y1, b));
+                                        }
+                                    }
+                                    _ => {}
+                                }
+                            }
+                        }
+                        if let Some(f_bd) = fm.get(&(b, d)) {
+                            let f_bd = f_bd.clone();
+                            if let Some(f_mn) = fm.get(&(m, n)) {
+                                let f_mn = f_mn.clone();
+                                match (f_bd, f_mn) {
+                                    (From(_, x1, y1, _), From(_, x2, y2, _)) => {
+                                        if x1 == x2 && y1 == y2 {
+                                            q.push(From(a, x1, y1, c));
+                                            q.push(From(c, x1, y1, a));
+                                            fm.insert((a, c), From(a, x1, y1, c));
+                                            fm.insert((c, a), From(c, x1, y1, a));
+                                        }
+                                    }
+                                    _ => {}
+                                }
+                            }
+                        }
+                    }
+                    _ => {}
+                }
+            }
         }
+
+        v.extend(q);
+        v.sort();
+        v.dedup();
     }
 
-    b.iter().for_each(|(l, s1, s2)| {
-        v.push(LeftOf(s1, l, s2));
-        v.push(RightOf(s2, s1, l));
-    })
 }
 
-#[derive(Debug, Eq, PartialEq)]
+#[derive(Debug, Clone, Eq, Ord, PartialEq, PartialOrd)]
 enum Formula<'a> {
     At(&'a str, i32, i32),
     From(&'a str, i32, i32, &'a str),
     LeftOf(&'a str, &'a str, &'a str),
     RightOf(&'a str, &'a str, &'a str),
     Between(&'a str, &'a str, &'a str),
+    ReflectA(&'a str, &'a str, &'a str, &'a str),
+    ReflectB(&'a str, &'a str, &'a str, &'a str),
+    ReflectC(&'a str, &'a str, &'a str, &'a str),
+    ReflectD(&'a str, &'a str, &'a str, &'a str),
 }
 
 impl<'a> Formula<'a> {
@@ -216,6 +350,54 @@ impl<'a> Formula<'a> {
                     cache.insert(l, p);
                     Some(p)
                 }
+                ReflectA(a, b, c, d) => {
+                    let ins = m.get(b)?;
+                    let (x1, y1) = ins.eval(m, cache)?;
+                    let ins = m.get(c)?;
+                    let (x2, y2) = ins.eval(m, cache)?;
+                    let ins = m.get(d)?;
+                    let (x3, y3) = ins.eval(m, cache)?;
+                    let p = (x3 - x1 + x2, y3 - y1 + y2);
+
+                    cache.insert(a, p);
+                    Some(p)
+                }
+                ReflectB(b, a, c, d) => {
+                    let ins = m.get(a)?;
+                    let (x1, y1) = ins.eval(m, cache)?;
+                    let ins = m.get(c)?;
+                    let (x2, y2) = ins.eval(m, cache)?;
+                    let ins = m.get(d)?;
+                    let (x3, y3) = ins.eval(m, cache)?;
+                    let p = (x3 - x1 + x2, y3 - y1 + y2);
+
+                    cache.insert(b, p);
+                    Some(p)
+                }
+                ReflectC(c, a, b, d) => {
+                    let ins = m.get(a)?;
+                    let (x1, y1) = ins.eval(m, cache)?;
+                    let ins = m.get(b)?;
+                    let (x2, y2) = ins.eval(m, cache)?;
+                    let ins = m.get(d)?;
+                    let (x3, y3) = ins.eval(m, cache)?;
+                    let p = (x1 - x3 + x2, y1 - y3 + y2);
+
+                    cache.insert(c, p);
+                    Some(p)
+                }
+                ReflectD(d, a, b, c) => {
+                    let ins = m.get(a)?;
+                    let (x1, y1) = ins.eval(m, cache)?;
+                    let ins = m.get(b)?;
+                    let (x2, y2) = ins.eval(m, cache)?;
+                    let ins = m.get(c)?;
+                    let (x3, y3) = ins.eval(m, cache)?;
+                    let p = (x1 - x3 + x2, y1 - y3 + y2);
+
+                    cache.insert(d, p);
+                    Some(p)
+                }
             }
         }
     }
@@ -257,6 +439,38 @@ impl<'a> Formula<'a> {
                 cache.insert(l, p);
                 Some(p)
             }
+            ReflectA(a, b, c, d) => {
+                let (x1, y1) = cache.get(b)?;
+                let (x2, y2) = cache.get(c)?;
+                let (x3, y3) = cache.get(d)?;
+                let p = (x3 - x1 + x2, y3 - y1 + y2);
+                cache.insert(a, p);
+                Some(p)
+            }
+            ReflectB(b, a, c, d) => {
+                let (x1, y1) = cache.get(a)?;
+                let (x2, y2) = cache.get(c)?;
+                let (x3, y3) = cache.get(d)?;
+                let p = (x3 - x1 + x2, y3 - y1 + y2);
+                cache.insert(b, p);
+                Some(p)
+            }
+            ReflectC(c, a, b, d) => {
+                let (x1, y1) = cache.get(a)?;
+                let (x2, y2) = cache.get(b)?;
+                let (x3, y3) = cache.get(d)?;
+                let p = (x1 - x3 + x2, y1 - y3 + y2);
+                cache.insert(c, p);
+                Some(p)
+            }
+            ReflectD(d, a, b, c) => {
+                let (x1, y1) = cache.get(a)?;
+                let (x2, y2) = cache.get(b)?;
+                let (x3, y3) = cache.get(c)?;
+                let p = (x1 - x3 + x2, y1 - y3 + y2);
+                cache.insert(d, p);
+                Some(p)
+            }
         }
     }
 
@@ -265,11 +479,15 @@ impl<'a> Formula<'a> {
         use Formula::*;
 
         match self {
-            At(s, ..)      => s,
-            From(s, ..)    => s,
-            LeftOf(s, ..)  => s,
-            RightOf(s, ..) => s,
-            Between(s, ..) => s,
+            At(s, ..)       => s,
+            From(s, ..)     => s,
+            LeftOf(s, ..)   => s,
+            RightOf(s, ..)  => s,
+            Between(s, ..)  => s,
+            ReflectA(s, ..) => s,
+            ReflectB(s, ..) => s,
+            ReflectC(s, ..) => s,
+            ReflectD(s, ..) => s,
         }
     }
 }

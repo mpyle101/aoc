@@ -130,6 +130,7 @@ fn build_matricies<'a>(
     for (r, constraint) in constraints.iter().enumerate() {
         match constraint {
             Fixed(a, x, y) => {
+                // x = 10, y = 5
                 let a = indicies.get(a).unwrap();
                 ax[(r, *a)] = 1.0;
                 bx[r] = *x;
@@ -137,6 +138,8 @@ fn build_matricies<'a>(
                 by[r] = *y;
             }
             Offset(a, b, dx, dy) => {
+                // bx - ax = dx
+                // by - ay = dy
                 let a = indicies.get(a).unwrap();
                 let b = indicies.get(b).unwrap();
 
@@ -148,17 +151,19 @@ fn build_matricies<'a>(
                 ay[(r, *a)] = -1.0;
                 by[r] = *dy;
             }
-            Midpoint(a, b, c) => {
-                let a = indicies.get(a).unwrap();
+            Midpoint(m, b, c) => {
+                // 2 * mx - ax - bx = 0
+                // 2 * my - ay - by = 0
+                let m = indicies.get(m).unwrap();
                 let b = indicies.get(b).unwrap();
                 let c = indicies.get(c).unwrap();
 
-                ax[(r, *a)] = 2.0;
+                ax[(r, *m)] = 2.0;
                 ax[(r, *b)] = -1.0;
                 ax[(r, *c)] = -1.0;
                 bx[r] = 0.0;
 
-                ay[(r, *a)] = 2.0;
+                ay[(r, *m)] = 2.0;
                 ay[(r, *b)] = -1.0;
                 ay[(r, *c)] = -1.0;
                 by[r] = 0.0;

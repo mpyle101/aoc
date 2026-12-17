@@ -37,7 +37,7 @@ fn part_two(input: &str) -> usize
     while count != count_damaged(&board) {
         count = count_damaged(&board);
         deduce(&mut board);
-         reduce(&mut board);
+        reduce(&mut board);
     }
 
     print_time(&board)

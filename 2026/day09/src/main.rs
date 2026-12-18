@@ -1,10 +1,10 @@
-#![allow(dead_code)]
-
-use std::collections::HashSet;
 use pathfinding::prelude::Matrix;
 
 type Pos = (usize, usize);  // (row, col)
 type Board = Matrix<Tile>;
+
+static ON: Option<bool> = Some(true);
+static OFF: Option<bool> = Some(false);
 
 fn main()
 {
@@ -62,10 +62,10 @@ fn load(input: &str) -> Board
     for p in get_damaged(&m) {
         let (r, c) = p;
 
-        if r == 0 { m[p].edges[0] = Some(false) }
-        if c == 0 { m[p].edges[3] = Some(false) }
-        if r == nrows - 1 { m[p].edges[2] = Some(false) }
-        if c == ncols - 1 { m[p].edges[1] = Some(false) }
+        if r == 0 { m[p].edges[0] = OFF }
+        if c == 0 { m[p].edges[3] = OFF }
+        if r == nrows - 1 { m[p].edges[2] = OFF }
+        if c == ncols - 1 { m[p].edges[1] = OFF }
 
         // N, E, S, W
         for dir in 0..4 {
@@ -195,20 +195,20 @@ fn block_tiles(board: &mut Board, p1: Pos, p2: Pos)
     let dc = p2.1 as i32 - p1.1 as i32;
     match (dr, dc) {
         (-1,  0) => {
-            board[p1].edges[0] = Some(false);
-            board[p2].edges[2] = Some(false);
+            board[p1].edges[0] = OFF;
+            board[p2].edges[2] = OFF;
         }
         ( 0,  1) => {
-            board[p1].edges[1] = Some(false);
-            board[p2].edges[3] = Some(false);
+            board[p1].edges[1] = OFF;
+            board[p2].edges[3] = OFF;
         }
         ( 1,  0) => {
-            board[p1].edges[2] = Some(false);
-            board[p2].edges[0] = Some(false);
+            board[p1].edges[2] = OFF;
+            board[p2].edges[0] = OFF;
         }
         ( 0, -1) => {
-            board[p1].edges[3] = Some(false);
-            board[p2].edges[1] = Some(false);
+            board[p1].edges[3] = OFF;
+            board[p2].edges[1] = OFF;
         }
         _ => {}
     }
@@ -238,25 +238,6 @@ fn walk(board: &Board, mut p: Pos, mut dir: usize) -> (bool, Pos, i32)
     }
 
     (false, p, steps)
-}
-
-fn connected(board: &Board, p: Pos) -> HashSet<Pos>
-{
-    use std::collections::VecDeque;
-
-    let mut visited = HashSet::new();
-    let mut q = VecDeque::from([p]);
-
-    while let Some(p1) = q.pop_front() {
-        if visited.insert(p1) && let Some(tile) = board.get(p1) {
-            let st = tile.state(true);
-            bits(st)
-                .map(|dir| tile_at(p1, dir))
-                .for_each(|p2| { q.push_back(p2); })
-        }
-    }
-
-    visited
 }
 
 fn bits(mut bits: u8) -> impl Iterator<Item = usize>
@@ -308,19 +289,19 @@ struct Tile {
 
 impl Tile {
     const ALL: u8 = 0b1111;
-    const BLOCKAGE: [Option<bool>;4] = [Some(false);4];
+    const BLOCKAGE: [Option<bool>;4] = [OFF;4];
 
     fn new(c: char) -> Self
     {
-        let mut edges = [Some(false), Some(false), Some(false), Some(false)];
+        let mut edges = Tile::BLOCKAGE;
 
         match c {
-            '|' => { edges[0] = Some(true); edges[2] = Some(true); }
-            '-' => { edges[1] = Some(true); edges[3] = Some(true); }
-            'F' => { edges[1] = Some(true); edges[2] = Some(true); }
-            '7' => { edges[2] = Some(true); edges[3] = Some(true); }
-            'L' => { edges[0] = Some(true); edges[1] = Some(true); }
-            'J' => { edges[0] = Some(true); edges[3] = Some(true); }
+            '|' => { edges[0] = ON; edges[2] = ON; }
+            '-' => { edges[1] = ON; edges[3] = ON; }
+            'F' => { edges[1] = ON; edges[2] = ON; }
+            '7' => { edges[2] = ON; edges[3] = ON; }
+            'L' => { edges[0] = ON; edges[1] = ON; }
+            'J' => { edges[0] = ON; edges[3] = ON; }
             '.' => { edges = [None, None, None, None] }
             _ => {}
         };

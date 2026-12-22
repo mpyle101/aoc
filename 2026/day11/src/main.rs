@@ -50,14 +50,6 @@ fn part_two(input: &str) -> i64
         .sum()
 }
 
-fn insert(r: Range, n: i64, ranges: &mut Ranges)
-{
-    match (r.hi, r.lo) {
-        (Some(hi), Some(lo)) if lo > hi => {}
-        _ => { ranges.entry((r.lo, r.hi)).or_insert(r).n += n; }
-    }
-}
-
 fn load(input: &str) -> Vec<Rule>
 {
     input.lines()
@@ -79,6 +71,24 @@ fn load(input: &str) -> Vec<Rule>
             Rule { x, y, op, cmp }
         })
         .collect()
+}
+
+fn insert(r: Range, n: i64, ranges: &mut Ranges)
+{
+    match (r.hi, r.lo) {
+        (Some(hi), Some(lo)) if lo > hi => {}
+        _ => { ranges.entry((r.lo, r.hi)).or_insert(r).n += n; }
+    }
+}
+
+fn max(a: Option<i64>, b: i64) -> Option<i64>
+{
+    if let Some(n) = a { Some(b.max(n)) } else { Some(b) }
+}
+
+fn min(a: Option<i64>, b: i64) -> Option<i64>
+{
+    if let Some(n) = a { Some(b.min(n)) } else { Some(b) }
 }
 
 struct Rule {
@@ -147,15 +157,6 @@ impl Range {
     }
 }
 
-fn max(a: Option<i64>, b: i64) -> Option<i64>
-{
-    if let Some(n) = a { Some(b.max(n)) } else { Some(b) }
-}
-
-fn min(a: Option<i64>, b: i64) -> Option<i64>
-{
-    if let Some(n) = a { Some(b.min(n)) } else { Some(b) }
-}
 
 #[cfg(test)]
 mod tests {

@@ -109,45 +109,41 @@ fn recursive_paths(room: &Room, rooms: &Rooms) -> Room
     let nrows = room.rows();
     let ncols = room.cols();
 
-    let mut goal = vec![(0, 0);ncols];
-
     let top = 0usize.wrapping_sub(1);
+    let top    = (0..ncols).map(|c| (top, c)).collect::<Vec<_>>();
+    let right  = (0..nrows).map(|r| (r, ncols)).collect::<Vec<_>>();
+    let bottom = (0..ncols).map(|c| (nrows, c)).collect::<Vec<_>>();
+
     for row in 0..nrows {
         // left to right
-        (0..nrows).enumerate().for_each(|(i, r)| { goal[i] = (r, ncols) });
-        let steps = djk_recursive(room, (row, 0), &goal, 1, rooms);
+        let steps = djk_recursive(room, (row, 0), &right, 1, rooms);
         paths[(1, 3)] = min(paths[(1, 3)], steps);
         paths[(3, 1)] = paths[(1, 3)];
 
         // left to top
-        (0..ncols).enumerate().for_each(|(i, c)| { goal[i] = (top, c) });
-        let steps = djk_recursive(room, (row, 0), &goal, 1, rooms);
+        let steps = djk_recursive(room, (row, 0), &top, 1, rooms);
         paths[(1, 0)] = min(paths[(1, 0)], steps);
         paths[(0, 1)] = paths[(1, 0)];
 
         // left to bottom
-        (0..ncols).enumerate().for_each(|(i, c)| { goal[i] = (nrows, c) });
-        let steps = djk_recursive(room, (row, 0), &goal, 1, rooms);
+        let steps = djk_recursive(room, (row, 0), &bottom, 1, rooms);
         paths[(1, 2)] = min(paths[(1, 2)], steps);
         paths[(2, 1)] = paths[(1, 2)];
 
         // right to bottom
-        (0..ncols).enumerate().for_each(|(i, c)| { goal[i] = (nrows, c) });
-        let steps = djk_recursive(room, (row, ncols - 1), &goal, 3, rooms);
+        let steps = djk_recursive(room, (row, ncols - 1), &bottom, 3, rooms);
         paths[(3, 2)] = min(paths[(3, 2)], steps);
         paths[(2, 3)] = paths[(3, 2)];
     }
 
     for col in 0..ncols {
         // top to bottom
-        (0..ncols).enumerate().for_each(|(i, c)| { goal[i] = (nrows, c) });
-        let steps = djk_recursive(room, (0, col), &goal, 0, rooms);
+        let steps = djk_recursive(room, (0, col), &bottom, 0, rooms);
         paths[(0, 2)] = min(paths[(0, 2)], steps);
         paths[(2, 0)] = paths[(0, 2)];
 
         // top to right
-        (0..nrows).enumerate().for_each(|(i, r)| { goal[i] = (r, ncols) });
-        let steps = djk_recursive(room, (0, col), &goal, 0, rooms);
+        let steps = djk_recursive(room, (0, col), &right, 0, rooms);
         paths[(0, 3)] = min(paths[(0, 3)], steps);
         paths[(3, 0)] = paths[(0, 3)];
     }
@@ -177,7 +173,7 @@ fn djk_recursive(
 
     dijkstra(
         &(start, dir),
-        |(p, dir):  &((usize, usize), usize)| {
+        |(p, dir)| {
             if let Some(c) = room.get_tile(p) {
                 let r = rooms.get(c).unwrap();
                 r.get_paths(p, *dir)

@@ -1,12 +1,15 @@
 use std::collections::HashMap;
 use pathfinding::prelude::Matrix;
 
-// row, col, pos
 type Pos = (usize, usize);
 type Rooms = HashMap<char, Room>;
 type Tiles = Matrix<char>;
 type Paths = Matrix<Option<usize>>;
 
+const T: usize = 0;
+const L: usize = 1;
+const B: usize = 2;
+const R: usize = 3;
 
 fn main()
 {
@@ -31,7 +34,7 @@ fn part_one(input: &str) -> usize
     }
 
     let t = rooms.get(&'T').unwrap();
-    t.path_at((1, 3)).unwrap() - 1
+    t.path_at((L, R)).unwrap() - 1
 }
 
 fn load(input: &str) -> Rooms
@@ -117,35 +120,35 @@ fn recursive_paths(room: &Room, rooms: &Rooms) -> Room
     for row in 0..nrows {
         // left to right
         let steps = djk_recursive(room, (row, 0), &right, 1, rooms);
-        paths[(1, 3)] = min(paths[(1, 3)], steps);
-        paths[(3, 1)] = paths[(1, 3)];
+        paths[(L, R)] = min(paths[(L, R)], steps);
+        paths[(R, L)] = paths[(L, R)];
 
         // left to top
         let steps = djk_recursive(room, (row, 0), &top, 1, rooms);
-        paths[(1, 0)] = min(paths[(1, 0)], steps);
-        paths[(0, 1)] = paths[(1, 0)];
+        paths[(L, T)] = min(paths[(L, T)], steps);
+        paths[(T, L)] = paths[(L, T)];
 
         // left to bottom
         let steps = djk_recursive(room, (row, 0), &bottom, 1, rooms);
-        paths[(1, 2)] = min(paths[(1, 2)], steps);
-        paths[(2, 1)] = paths[(1, 2)];
+        paths[(L, B)] = min(paths[(L, B)], steps);
+        paths[(B, L)] = paths[(L, B)];
 
         // right to bottom
         let steps = djk_recursive(room, (row, ncols - 1), &bottom, 3, rooms);
-        paths[(3, 2)] = min(paths[(3, 2)], steps);
-        paths[(2, 3)] = paths[(3, 2)];
+        paths[(R, B)] = min(paths[(R, B)], steps);
+        paths[(B, R)] = paths[(R, B)];
     }
 
     for col in 0..ncols {
         // top to bottom
         let steps = djk_recursive(room, (0, col), &bottom, 0, rooms);
-        paths[(0, 2)] = min(paths[(0, 2)], steps);
-        paths[(2, 0)] = paths[(0, 2)];
+        paths[(T, B)] = min(paths[(T, B)], steps);
+        paths[(B, T)] = paths[(T, B)];
 
         // top to right
         let steps = djk_recursive(room, (0, col), &right, 0, rooms);
-        paths[(0, 3)] = min(paths[(0, 3)], steps);
-        paths[(3, 0)] = paths[(0, 3)];
+        paths[(T, R)] = min(paths[(T, R)], steps);
+        paths[(R, T)] = paths[(T, R)];
     }
 
     Room::from(room, paths)
@@ -224,23 +227,23 @@ impl Room {
         let mut v = vec![];
 
         let p = (r.wrapping_sub(1), *c);
-        if let Some(d) = self.paths[(src, 0)] {
-            v.push(((p, 2), d))
+        if let Some(d) = self.paths[(src, T)] {
+            v.push(((p, B), d))
         }
 
         let p = (*r, c.wrapping_sub(1));
-        if let Some(d) = self.paths[(src, 1)] {
-            v.push(((p, 3), d))
+        if let Some(d) = self.paths[(src, L)] {
+            v.push(((p, R), d))
         }
 
         let p = (r + 1, *c);
-        if let Some(d) = self.paths[(src, 2)] {
-            v.push(((p, 0), d))
+        if let Some(d) = self.paths[(src, B)] {
+            v.push(((p, T), d))
         }
 
         let p = (*r, c + 1);
-        if let Some(d) = self.paths[(src, 3)] {
-            v.push(((p, 1), d))
+        if let Some(d) = self.paths[(src, R)] {
+            v.push(((p, L), d))
         }
 
         v
@@ -261,7 +264,11 @@ impl Room {
         self.paths.iter()
             .for_each(|r| {
                 r.iter().for_each(|c| {
-                    if let Some(n) = c { print!("{:>9}", n) } else { print!("{:>9}", '#') }
+                    if let Some(n) = c {
+                        print!("{:>9}", n)
+                    } else {
+                        print!("{:>9}", '#')
+                    }
                 });
                 println!();
             });

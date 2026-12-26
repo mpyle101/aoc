@@ -272,6 +272,7 @@ fn print_time(board: &Board) -> usize
         .sum()
 }
 
+#[allow(dead_code)]
 fn print(board: &Board)
 {
     board.iter().for_each(|r| {

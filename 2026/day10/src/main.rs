@@ -42,7 +42,7 @@ fn part_one(input: &str) -> usize
 
 fn part_two(input: &str) -> i32
 {
-    use pathfinding::prelude::{astar, dfs};
+    use pathfinding::prelude::astar;
 
     let mut steps = 1;
 
@@ -50,21 +50,14 @@ fn part_two(input: &str) -> i32
         let m = Matrix::from_rows(s.lines().map(|s| s.chars())).unwrap();
         let (robots, shelters) = load(&m);
 
-        let paths = robots.iter()
-            .zip(shelters.iter())
-            .map(|(a, b)| dfs(*a, |p| neighbors(&m, p), |p| p == b).unwrap())
-            .map(|v| {
-                let n = v.len();
-                HashMap::from_iter(
-                    v.iter().enumerate().map(|(i, p)| (*p, n - i))
-                )
-            })
+        let dist = shelters.iter()
+            .map(|p| calc_distance(&m, *p))
             .collect::<Vec<_>>();
 
         let (_, n) = astar(
             &robots,
-            |v| neighbors_multi(&m, &v).into_iter().map(|p| (p, 1)),
-            |v| distance(&v, &paths),
+            |v| neighbors_multi(&m, &v),
+            |v| distance(&v, &dist),
             |v| *v == shelters
         ).unwrap();
         steps *= n;
@@ -81,7 +74,7 @@ fn neighbors(m: &Matrix<char>, (r, c): &(i32, i32)) -> Vec<(i32, i32)>
         .collect()
 }
 
-fn neighbors_multi(m: &Matrix<char>, pts: &[(i32, i32)]) -> Vec<Vec<(i32, i32)>>
+fn neighbors_multi(m: &Matrix<char>, pts: &[(i32, i32)]) -> Vec<(Vec<(i32, i32)>, i32)>
 {
     let mut st = Vec::with_capacity(4);
     for (dr, dc) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
@@ -91,19 +84,42 @@ fn neighbors_multi(m: &Matrix<char>, pts: &[(i32, i32)]) -> Vec<Vec<(i32, i32)>>
                 if m[(p.0 as usize, p.1 as usize)] != '#' { p } else { (r, c)}
             })
             .collect::<Vec<_>>();
-        st.push(v)
+        st.push((v, 1))
     }
 
     st
 }
 
-fn distance(pts: &[(i32, i32)], paths: &[HashMap<(i32, i32), usize>]) -> i32
+fn distance(pts: &[(i32, i32)], dist: &[HashMap<(i32, i32), usize>]) -> i32
 {
     pts.iter()
         .enumerate()
-        .filter_map(|(i, p)| paths[i].get(p))
+        .filter_map(|(i, p)| dist[i].get(p))
         .max()
         .map_or(0, |n| *n as i32)
+}
+
+fn calc_distance(m: &Matrix<char>, start: (i32, i32)) -> HashMap<(i32, i32), usize>
+{
+    use std::collections::VecDeque;
+
+    let steps = [(1, 0), (-1, 0), (0, 1), (0, -1)];
+    let mut q = VecDeque::from([(start, 0)]);
+
+    let mut visited = HashMap::new();
+    while let Some((p, n)) = q.pop_front() {
+        visited.insert(p, n);
+
+        steps.iter()
+            .for_each(|(dr, dc)| {
+                let p1 = (p.0 + dr, p.1 + dc);
+                if m[(p1.0 as usize, p1.1 as usize)] != '#' && !visited.contains_key(&p1) {
+                    q.push_front((p1, n + 1));
+                }
+            });
+    }
+
+    visited
 }
 
 fn load(m: &Matrix<char>) -> (Vec<(i32, i32)>, Vec<(i32, i32)>)

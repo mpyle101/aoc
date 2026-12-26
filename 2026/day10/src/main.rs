@@ -78,22 +78,15 @@ fn neighbors(m: &Matrix<char>, (r, c): &(i32, i32)) -> Vec<(i32, i32)>
 
 fn neighbors_multi(m: &Matrix<char>, pts: &[(i32, i32)]) -> Vec<Vec<(i32, i32)>>
 {
-    let v = pts.iter()
-        .map(|p| neighbors(m, p))
-        .collect::<Vec<_>>();
-
     let mut st = vec![];
     for (r, c) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
-        let v1 = pts.iter()
-            .zip(v.iter())
-            .map(|(&(row, col), n)| {
+        let v = pts.iter()
+            .map(|&(row, col)| {
                 let p = (row + r, col + c);
-                if n.contains(&p) { p } else { (row, col) }
+                if m[(p.0 as usize, p.1 as usize)] != '#' { p } else { (row, col)}
             })
             .collect::<Vec<_>>();
-        if v1 != pts {
-            st.push(v1)
-        }
+        st.push(v)
     }
 
     st

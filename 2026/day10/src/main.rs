@@ -62,7 +62,7 @@ fn neighbors(m: &Matrix<char>, (r, c): &(i32, i32)) -> Vec<(i32, i32)>
 {
     let p = (*r as usize, *c as usize);
     m.neighbours(p, false)
-        .filter(|p| m[p] == '.' || m[p] == 'S' || m[p] == '@')
+        .filter(|p| m[p] != '#')
         .map(|(r, c)| (r as i32, c as i32))
         .collect()
 }
@@ -77,9 +77,9 @@ fn neighbors_v(m: &Matrix<char>, pts: &[(i32, i32)]) -> Vec<Vec<(i32, i32)>>
     for (r, c) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
         let v1 = pts.iter()
             .zip(v.iter())
-            .map(|(p, n)| {
-                let p1 = (p.0 + r, p.1 + c);
-                if n.iter().find(|&p| *p == p1).is_some() { p1 } else { *p }
+            .map(|(&(row, col), n)| {
+                let p = (row + r, col + c);
+                if n.contains(&p) { p } else { (row, col) }
             })
             .collect::<Vec<_>>();
         if v1 != pts {

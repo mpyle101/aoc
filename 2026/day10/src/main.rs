@@ -51,7 +51,7 @@ fn part_two(input: &str) -> usize
         let start = v.iter().map(|(a, _)| *a).collect::<Vec<_>>();
         let goal  = v.iter().map(|(_, b)| *b).collect::<Vec<_>>();
 
-        let p = bfs(&start, |v| neighbors_v(&m, &v), |v| *v == goal).unwrap();
+        let p = bfs(&start, |v| neighbors_multi(&m, &v), |v| *v == goal).unwrap();
         steps *= p.len() - 1;
     }
 
@@ -67,7 +67,7 @@ fn neighbors(m: &Matrix<char>, (r, c): &(i32, i32)) -> Vec<(i32, i32)>
         .collect()
 }
 
-fn neighbors_v(m: &Matrix<char>, pts: &[(i32, i32)]) -> Vec<Vec<(i32, i32)>>
+fn neighbors_multi(m: &Matrix<char>, pts: &[(i32, i32)]) -> Vec<Vec<(i32, i32)>>
 {
     let v = pts.iter()
         .map(|p| neighbors(m, p))
@@ -97,6 +97,7 @@ fn load(m: &Matrix<char>) -> Vec<((i32, i32), (i32, i32))>
         .enumerate()
         .filter(|(_, c)| **c == '@')
         .map(|(col, _)| (1i32, col as i32));
+
     let mut iter = m.iter().rev().skip(1);
     let shelters = iter.next().unwrap().iter()
         .enumerate()

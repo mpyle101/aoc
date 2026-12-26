@@ -24,9 +24,10 @@ fn part_one(input: &str) -> usize
 
     for s in input.split("\n\n") {
         let m = Matrix::from_rows(s.lines().map(|s| s.chars())).unwrap();
-        let v = load(&m);
+        let (robots, shelters) = load(&m);
 
-        let n = v.iter()
+        let n = robots.iter()
+            .zip(shelters.iter())
             .map(|(a, b)| {
                 let p = dfs(*a, |p| neighbors(&m, p), |p| p == b).unwrap();
                 p.len() - 1
@@ -47,9 +48,10 @@ fn part_two(input: &str) -> i32
 
     for s in input.split("\n\n") {
         let m = Matrix::from_rows(s.lines().map(|s| s.chars())).unwrap();
-        let v = load(&m);
+        let (robots, shelters) = load(&m);
 
-        let paths = v.iter()
+        let paths = robots.iter()
+            .zip(shelters.iter())
             .map(|(a, b)| dfs(*a, |p| neighbors(&m, p), |p| p == b).unwrap())
             .map(|v| {
                 let n = v.len();
@@ -59,14 +61,11 @@ fn part_two(input: &str) -> i32
             })
             .collect::<Vec<_>>();
 
-        let start = v.iter().map(|(a, _)| *a).collect::<Vec<_>>();
-        let goal  = v.iter().map(|(_, b)| *b).collect::<Vec<_>>();
-
         let (_, n) = astar(
-            &start,
+            &robots,
             |v| neighbors_multi(&m, &v).into_iter().map(|p| (p, 1)),
             |v| distance(&v, &paths),
-            |v| *v == goal
+            |v| *v == shelters
         ).unwrap();
         steps *= n;
     }
@@ -107,21 +106,23 @@ fn distance(pts: &[(i32, i32)], paths: &[HashMap<(i32, i32), usize>]) -> i32
         .map_or(0, |n| *n as i32)
 }
 
-fn load(m: &Matrix<char>) -> Vec<((i32, i32), (i32, i32))>
+fn load(m: &Matrix<char>) -> (Vec<(i32, i32)>, Vec<(i32, i32)>)
 {
     let mut iter = m.iter().skip(1);
     let robots = iter.next().unwrap().iter()
         .enumerate()
         .filter(|(_, c)| **c == '@')
-        .map(|(col, _)| (1i32, col as i32));
+        .map(|(col, _)| (1i32, col as i32))
+        .collect();
 
     let mut iter = m.iter().rev().skip(1);
     let shelters = iter.next().unwrap().iter()
         .enumerate()
         .filter(|(_, c)| **c == 'S')
-        .map(|(col, _)| ((m.rows - 2) as i32, col as i32));
+        .map(|(col, _)| ((m.rows - 2) as i32, col as i32))
+        .collect();
 
-    robots.zip(shelters).collect()
+    (robots, shelters)
 }
 
 

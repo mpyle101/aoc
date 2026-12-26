@@ -38,9 +38,9 @@ fn part_one(input: &str) -> usize
     steps
 }
 
-fn part_two(input: &str) -> usize
+fn part_two(input: &str) -> i32
 {
-    use pathfinding::prelude::bfs;
+    use pathfinding::prelude::{astar, dfs};
 
     let mut steps = 1;
 
@@ -48,11 +48,20 @@ fn part_two(input: &str) -> usize
         let m = Matrix::from_rows(s.lines().map(|s| s.chars())).unwrap();
         let v = load(&m);
 
+        let paths = v.iter()
+            .map(|(a, b)| dfs(*a, |p| neighbors(&m, p), |p| p == b).unwrap())
+            .collect::<Vec<_>>();
+
         let start = v.iter().map(|(a, _)| *a).collect::<Vec<_>>();
         let goal  = v.iter().map(|(_, b)| *b).collect::<Vec<_>>();
 
-        let p = bfs(&start, |v| neighbors_multi(&m, &v), |v| *v == goal).unwrap();
-        steps *= p.len() - 1;
+        let (_, n) = astar(
+            &start,
+            |v| neighbors_multi(&m, &v).into_iter().map(|p| (p, 1)),
+            |v| distance(&v, &paths),
+            |v| *v == goal
+        ).unwrap();
+        steps *= n;
     }
 
     steps
@@ -88,6 +97,17 @@ fn neighbors_multi(m: &Matrix<char>, pts: &[(i32, i32)]) -> Vec<Vec<(i32, i32)>>
     }
 
     st
+}
+
+fn distance(pts: &[(i32, i32)], paths: &[Vec<(i32, i32)>]) -> i32
+{
+    let v = pts.iter()
+        .enumerate()
+        .filter_map(|(i, p1)| paths[i].iter().position(|p2| p2 == p1).map(|n| (i, n)))
+        .map(|(i, n)| paths[i].len() - n)
+        .collect::<Vec<_>>();
+
+    if v.is_empty() { 0 } else { *v.iter().max().unwrap() as i32 }
 }
 
 fn load(m: &Matrix<char>) -> Vec<((i32, i32), (i32, i32))>

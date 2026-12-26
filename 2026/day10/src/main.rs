@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use pathfinding::prelude::Matrix;
 
 fn main()
@@ -50,6 +51,12 @@ fn part_two(input: &str) -> i32
 
         let paths = v.iter()
             .map(|(a, b)| dfs(*a, |p| neighbors(&m, p), |p| p == b).unwrap())
+            .map(|v| {
+                let n = v.len();
+                HashMap::from_iter(
+                    v.iter().enumerate().map(|(i, p)| (*p, n - i))
+                )
+            })
             .collect::<Vec<_>>();
 
         let start = v.iter().map(|(a, _)| *a).collect::<Vec<_>>();
@@ -69,8 +76,7 @@ fn part_two(input: &str) -> i32
 
 fn neighbors(m: &Matrix<char>, (r, c): &(i32, i32)) -> Vec<(i32, i32)>
 {
-    let p = (*r as usize, *c as usize);
-    m.neighbours(p, false)
+    m.neighbours((*r as usize, *c as usize), false)
         .filter(|p| m[p] != '#')
         .map(|(r, c)| (r as i32, c as i32))
         .collect()
@@ -78,12 +84,12 @@ fn neighbors(m: &Matrix<char>, (r, c): &(i32, i32)) -> Vec<(i32, i32)>
 
 fn neighbors_multi(m: &Matrix<char>, pts: &[(i32, i32)]) -> Vec<Vec<(i32, i32)>>
 {
-    let mut st = vec![];
-    for (r, c) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+    let mut st = Vec::with_capacity(4);
+    for (dr, dc) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
         let v = pts.iter()
-            .map(|&(row, col)| {
-                let p = (row + r, col + c);
-                if m[(p.0 as usize, p.1 as usize)] != '#' { p } else { (row, col)}
+            .map(|&(r, c)| {
+                let p = (r + dr, c + dc);
+                if m[(p.0 as usize, p.1 as usize)] != '#' { p } else { (r, c)}
             })
             .collect::<Vec<_>>();
         st.push(v)
@@ -92,15 +98,13 @@ fn neighbors_multi(m: &Matrix<char>, pts: &[(i32, i32)]) -> Vec<Vec<(i32, i32)>>
     st
 }
 
-fn distance(pts: &[(i32, i32)], paths: &[Vec<(i32, i32)>]) -> i32
+fn distance(pts: &[(i32, i32)], paths: &[HashMap<(i32, i32), usize>]) -> i32
 {
-    let v = pts.iter()
+    pts.iter()
         .enumerate()
-        .filter_map(|(i, p1)| paths[i].iter().position(|p2| p2 == p1).map(|n| (i, n)))
-        .map(|(i, n)| paths[i].len() - n)
-        .collect::<Vec<_>>();
-
-    if v.is_empty() { 0 } else { *v.iter().max().unwrap() as i32 }
+        .filter_map(|(i, p)| paths[i].get(p))
+        .max()
+        .map_or(0, |n| *n as i32)
 }
 
 fn load(m: &Matrix<char>) -> Vec<((i32, i32), (i32, i32))>

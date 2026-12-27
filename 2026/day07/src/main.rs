@@ -1,6 +1,10 @@
-use std::collections::{HashMap, HashSet};
+use rustc_hash::{FxHashMap, FxHashSet};
 
 const EPSILON: f64 = 1e-9;
+
+type Coefs = FxHashMap<usize, f64>;
+type Columns = FxHashSet<usize>;
+type Indicies<'a> = FxHashMap<&'a str, usize>;
 
 fn main()
 {
@@ -19,100 +23,89 @@ fn main()
 
 fn part_one(input: &str) -> (i32, i32)
 {
-    let constraints  = load(input);
-    let indicies     = assign_indicies(&constraints);
+    let (constraints, indicies) = load(input);
     let (mut rows, mut cols) = build_rows(&constraints, &indicies);
 
-    let x = indicies.get("SHOVEL").unwrap();
-    let (x, y) = solve(&mut rows, &mut cols, *x).unwrap();
+    let target = indicies.get("SHOVEL").unwrap();
+    let (x, y) = solve(&mut rows, &mut cols, *target).unwrap();
 
     (x as i32, y as i32)
 }
 
 fn part_two(input: &str) -> (i32, i32)
 {
-    let constraints  = load(input);
-    let indicies     = assign_indicies(&constraints);
+    let (constraints, indicies) = load(input);
     let (mut rows, mut cols) = build_rows(&constraints, &indicies);
 
-    let x = indicies.get("X").unwrap();
-    let (x, y) = solve(&mut rows, &mut cols, *x).unwrap();
+    let target = indicies.get("X").unwrap();
+    let (x, y) = solve(&mut rows, &mut cols, *target).unwrap();
 
     (x as i32, y as i32)
 }
 
-fn load(input: &str) -> Vec<Constraint<'_>>
+fn load(input: &str) -> (Vec<Constraint<'_>>, Indicies<'_>)
 {
     use Constraint::*;
 
-    input.lines()
+    let mut m = Indicies::default();
+
+    let contraints = input.lines()
         .map(|line| {
             let mut iter = line.split(' ');
+
             let a = iter.next().unwrap();
+            let n = m.len();
+            m.entry(a).or_insert(n);
+
             iter.next();    // is
+
             let s = iter.next().unwrap();
             if s == "at" {
                 let (sx, sy) = iter.next().unwrap().split_once(',').unwrap();
                 let x = sx.parse::<f64>().unwrap();
                 let y = sy.parse::<f64>().unwrap();
+
                 Fixed(a, x, y)
             } else if s == "between" {
                 let b = iter.next().unwrap();
+                let n = m.len();
+                m.entry(b).or_insert(n);
+
                 iter.next(); // and
+
                 let c = iter.next().unwrap();
+                let n = m.len();
+                m.entry(c).or_insert(n);
+
                 Midpoint(a, b, c)
             } else {
                 let (sx, sy) = s.split_once(',').unwrap();
                 let dx = sx.parse::<f64>().unwrap();
                 let dy = sy.parse::<f64>().unwrap();
+
                 iter.next(); // from
+
                 let b = iter.next().unwrap();
+                let n = m.len();
+                m.entry(b).or_insert(n);
+
                 Offset(b, a, dx, dy)
             }
         })
-        .collect()
-}
+        .collect();
 
-fn assign_indicies<'a>(constraints: &[Constraint<'a>]) -> HashMap<&'a str, usize>
-{
-    use Constraint::*;
-
-    let mut m = HashMap::new();
-    for c in constraints {
-        match c {
-            Fixed(a, ..) => {
-                let i = m.len();
-                m.entry(*a).or_insert(i);
-            }
-            Offset(a, b, ..) => {
-                let i = m.len();
-                m.entry(*a).or_insert(i);
-                let i = m.len();
-                m.entry(*b).or_insert(i);
-            }
-            Midpoint(a, b, c) => {
-                let i = m.len();
-                m.entry(*a).or_insert(i);
-                let i = m.len();
-                m.entry(*b).or_insert(i);
-                let i = m.len();
-                m.entry(*c).or_insert(i);
-            }
-        }
-    }
-
-    m
+    (contraints, m)
 }
 
 fn build_rows<'a>(
     constraints: &[Constraint<'a>],
-    indicies: &HashMap<&str, usize>
-) -> (Vec<Row>, Vec<HashSet<usize>>)
+    indicies: &Indicies
+) -> (Vec<Row>, Vec<Columns>)
 {
     use Constraint::*;
 
     let mut rows = vec![];
-    let mut cols = vec![HashSet::new(); indicies.len()];
+    let mut cols = vec![Columns::default(); indicies.len()];
 
     for (r, constraint) in constraints.iter().enumerate() {
         match constraint {
@@ -122,7 +115,7 @@ fn build_rows<'a>(
 
                 cols[*a].insert(r);
                 rows.push(Row {
-                    coef: HashMap::from([(*a, 1.0)]),
+                    coef: Coefs::from_iter([(*a, 1.0)]),
                     x: *x,
                     y: *y,
                 });
@@ -136,7 +129,7 @@ fn build_rows<'a>(
                 cols[*a].insert(r);
                 cols[*b].insert(r);
                 rows.push(Row {
-                    coef: HashMap::from([(*a, -1.0), (*b, 1.0)]),
+                    coef: Coefs::from_iter([(*a, -1.0), (*b, 1.0)]),
                     x: *dx,
                     y: *dy,
                 });
@@ -152,7 +145,7 @@ fn build_rows<'a>(
                 cols[*a].insert(r);
                 cols[*b].insert(r);
                 rows.push(Row {
-                    coef: HashMap::from([(*m, 2.0), (*a, -1.0), (*b, -1.0)]),
+                    coef: Coefs::from_iter([(*m, 2.0), (*a, -1.0), (*b, -1.0)]),
                     x: 0.0,
                     y: 0.0,
                 });
@@ -194,10 +187,10 @@ fn build_rows<'a>(
 **/
 
 fn pivot_col(
-    cols: &[HashSet<usize>],
+    cols: &[Columns],
     eliminated: &[bool],
     used: &[bool],
-    target: usize
+    target: usize,
 ) -> Option<usize>
 {
     cols.iter()
@@ -211,9 +204,10 @@ fn pivot_col(
 
 fn pivot_row(
     rows: &[Row],
-    cols: &[HashSet<usize>],
+    cols: &[Columns],
     used: &[bool],
-    col: usize) -> Option<usize>
+    col: usize,
+) -> Option<usize>
 {
     cols[col].iter()
         .filter(|&&r| !used[r])
@@ -227,29 +221,26 @@ fn pivot_row(
 
 fn solve(
     rows: &mut [Row],
-    cols: &mut [HashSet<usize>],
+    cols: &mut [Columns],
     target: usize,
 ) -> Option<(f64, f64)>
 {
-    let n = cols.len();
-    let mut used = vec![false; rows.len()];
-    let mut pivot_rows = vec![None; n];
-    let mut eliminated = vec![false; n];
+    let mut used_rows  = vec![false; rows.len()];
+    let mut eliminated = vec![false; cols.len()];
 
-    for _ in 0..n {
-        let Some(p_col) = pivot_col(cols, &eliminated, &used, target) else {
+    for _ in 0..cols.len() {
+        let Some(p_col) = pivot_col(cols, &eliminated, &used_rows, target) else {
             break;
         };
-        let p_row = pivot_row(&rows, &cols, &used, p_col)?;
+        let p_row = pivot_row(&rows, &cols, &used_rows, p_col)?;
         let p_val = *rows[p_row].coef.get(&p_col)?;
 
-        used[p_row] = true;
+        used_rows[p_row]  = true;
         eliminated[p_col] = true;
-        pivot_rows[p_col] = Some(p_row);
 
         let p_x = rows[p_row].x;
         let p_y = rows[p_row].y;
-        let p_coef = rows[p_row].coef.clone();
+        let p_c = rows[p_row].coef.clone();
 
         // Only visit rows containing this column.
         let affected = cols[p_col].iter()
@@ -266,11 +257,7 @@ fn solve(
             row.x -= coef * p_x;
             row.y -= coef * p_y;
 
-            for (c, v) in p_coef.iter() {
-                if *c == p_col {
-                    continue;
-                }
-
+            for (c, v) in p_c.iter().filter(|(c, _)| **c != p_col) {
                 let e = row.coef.entry(*c).or_insert(0.0);
                 *e += -coef * v;
                 if e.abs() < EPSILON {
@@ -286,6 +273,7 @@ fn solve(
         }
     }
 
+    // Find the row with one coefficient.
     let row = *cols[target].iter()
         .find(|&&r| rows[r].coef.len() == 1)?;
     let coef = rows[row].coef[&target];
@@ -306,9 +294,9 @@ enum Constraint<'a> {
 }
 
 struct Row {
-    pub coef: HashMap<usize, f64>,
     pub x: f64,
     pub y: f64,
+    pub coef: Coefs,
 }
 
 

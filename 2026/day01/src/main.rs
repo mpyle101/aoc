@@ -10,10 +10,6 @@ fn main()
     let t = Instant::now();
     let result = part_two(input);
     println!("Part 2: {result} ({:?})", t.elapsed());
-
-    let t = Instant::now();
-    let result = part_one_a(input);
-    println!("Part 1a: {result} ({:?})", t.elapsed());
 }
 
 fn part_one(input: &str) -> u32
@@ -42,6 +38,7 @@ fn part_two(input: &str) -> u32
     v.iter().take(3).map(|(n, _)| *n).product()
 }
 
+#[allow(dead_code)]
 fn part_one_a(input: &str) -> usize
 {
     let mut counts = [0;1000];

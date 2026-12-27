@@ -7,3 +7,4 @@ edition = "2024"
 
 [dependencies]
 pathfinding = "4.17.0"
+rustc-hash = "2.1.5"

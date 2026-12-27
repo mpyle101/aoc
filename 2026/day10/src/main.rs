@@ -1,5 +1,7 @@
-use std::collections::HashMap;
+use rustc_hash::FxHashMap;
 use pathfinding::prelude::Matrix;
+
+type Distances = FxHashMap<(i32, i32), usize>;
 
 fn main()
 {
@@ -51,7 +53,7 @@ fn part_two(input: &str) -> i32
         let (robots, shelters) = load(&m);
 
         let dist = shelters.iter()
-            .map(|p| calc_distance(&m, *p))
+            .map(|p| calc_distances(&m, *p))
             .collect::<Vec<_>>();
 
         let (_, n) = astar(
@@ -90,7 +92,7 @@ fn neighbors_multi(m: &Matrix<char>, pts: &[(i32, i32)]) -> Vec<(Vec<(i32, i32)>
     st
 }
 
-fn distance(pts: &[(i32, i32)], dist: &[HashMap<(i32, i32), usize>]) -> i32
+fn distance(pts: &[(i32, i32)], dist: &[Distances]) -> i32
 {
     pts.iter()
         .enumerate()
@@ -99,14 +101,14 @@ fn distance(pts: &[(i32, i32)], dist: &[HashMap<(i32, i32), usize>]) -> i32
         .map_or(0, |n| *n as i32)
 }
 
-fn calc_distance(m: &Matrix<char>, start: (i32, i32)) -> HashMap<(i32, i32), usize>
+fn calc_distances(m: &Matrix<char>, start: (i32, i32)) -> Distances
 {
     use std::collections::VecDeque;
 
     let steps = [(1, 0), (-1, 0), (0, 1), (0, -1)];
     let mut q = VecDeque::from([(start, 0)]);
 
-    let mut visited = HashMap::new();
+    let mut visited = Distances::default();
     while let Some((p, n)) = q.pop_front() {
         visited.insert(p, n);
 

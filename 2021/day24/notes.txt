@@ -80,8 +80,8 @@ add x z     w = w5, x = w4+26w3+676w2+17576w1+46202, y = w4, z = w4+26w3+676w2+1
 mod x 26    w = w5, x = w4, y = w4,   z = w4+26w3+676w2+17576w1+46202
 div z 26    w = w5, x = w4, y = w4,   z = w3+26w2+676w1+1777
 add x -8    w = w5, x = w4-8, y = w4, z = w3+26w2+676w1+1777
-eql x w     w = w5, x = w4-8, y = w4, z = w3+26w2+676w1+1777
 [w5 == w4 - 8]
+eql x w     w = w5, x = 1, y = w4,    z = w3+26w2+676w1+1777
 eql x 0     w = w5, x = 0, y = w4,    z = w3+26w2+676w1+1777
 mul y 0     w = w5, x = 0, y = 0,     z = w3+26w2+676w1+1777
 add y 25    w = w5, x = 0, y = 25,    z = w3+26w2+676w1+1777
@@ -156,9 +156,9 @@ add z y     w = w8, x = 0, y = 0, z = w2+26w1+68
 inp w       w = w9, x = 0, y = 0, z = w2+26w1+68
 mul x 0     w = w9, x = 0, y = 0, z = w2+26w1+68
 add x z     w = w9, x = w2+26w1+68, y = 0, z = w2+26w1+68
-mod x 26    w = w9, x = w2+68, y = 0, z = w2+26w1+68
-div z 1     w = w9, x = w2+68, y = 0, z = w2+26w1+68
-add x 11    w = w9, x = w2+79, y = 0, z = w2+26w1+68
+mod x 26    w = w9, x = w2+26, y = 0, z = w2+26w1+68
+div z 1     w = w9, x = w2+26, y = 0, z = w2+26w1+68
+add x 11    w = w9, x = w2+37, y = 0, z = w2+26w1+68
 eql x w     w = w9, x = 0, y = 0,     z = w2+26w1+68
 eql x 0     w = w9, x = 1, y = 0,     z = w2+26w1+68
 mul y 0     w = w9, x = 1, y = 0,     z = w2+26w1+68

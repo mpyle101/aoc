@@ -1,63 +1,42 @@
 use std::collections::VecDeque;
-
-#[derive(Debug, Eq, PartialEq)]
-enum Player {
-    One,
-    Two,
-}
+use std::hash::Hash;
 
 type Deck = VecDeque<usize>;
 
-fn main() {
-    let decks = load(include_str!("../input.txt"));
+fn main()
+{
+    use std::time::Instant;
 
-    let score = part_one(&decks);
-    println!("Part 1: {score}");
+    let input = include_str!("../input.txt");
 
-    let score = part_two(&decks);
-    println!("Part 2: {score}");
+    let t = Instant::now();
+    let result = part_one(input);
+    println!("Part 1: {result} ({:?})", t.elapsed());
+
+    let t = Instant::now();
+    let result = part_two(input);
+    println!("Part 2: {result} ({:?})", t.elapsed());
 }
 
-fn load(input: &str) -> Vec<Vec<usize>> {
-    input.split("\n\n").map(|s| {
-        let mut it = s.lines();
-        it.next();  // skip player
-        it.map(|v| v.parse::<usize>().unwrap()).collect()
-    })
-    .collect()
-}
+fn part_one(input: &str) -> usize
+{
+    let (mut d1, mut d2) = load(input);
 
-fn part_one(decks: &[Vec<usize>]) -> usize {
-    use std::cmp::Ordering;
-    
-    let mut deck1: Deck = decks[0].iter().cloned().collect();
-    let mut deck2: Deck = decks[1].iter().cloned().collect();
+    while !d1.is_empty() && !d2.is_empty() {
+        let c1 = d1.pop_front().unwrap();
+        let c2 = d2.pop_front().unwrap();
 
-    while !deck1.is_empty() && !deck2.is_empty() {
-        let card1 = deck1.pop_front().unwrap();
-        let card2 = deck2.pop_front().unwrap();
-
-        match card1.cmp(&card2) {
-            Ordering::Greater => { deck1.push_back(card1); deck1.push_back(card2) },
-            Ordering::Less    => { deck2.push_back(card2); deck2.push_back(card1); }
-            Ordering::Equal   => panic!("Matching cards!")
+        assert!(c1 != c2);
+        if c1 > c2 {
+            d1.push_back(c1);
+            d1.push_back(c2);
+        } else {
+            d2.push_back(c2);
+            d2.push_back(c1);
         }
     }
 
-    let winner = if !deck1.is_empty() { deck1 } else { deck2 };
-    winner.iter()
-        .rev()
-        .enumerate()
-        .map(|(i, &v)| v * (i + 1))
-        .sum()
-}
-
-fn part_two(decks: &[Vec<usize>]) -> usize {
-    let mut deck1: Deck = decks[0].iter().cloned().collect();
-    let mut deck2: Deck = decks[1].iter().cloned().collect();
-
-    let winner = play(&mut deck1, &mut deck2);
-    let cards = if winner == Player::One { deck1 } else { deck2 };
+    let cards = if d1.is_empty() { d2 } else { d1 };
     cards.iter()
         .rev()
         .enumerate()
@@ -65,50 +44,95 @@ fn part_two(decks: &[Vec<usize>]) -> usize {
         .sum()
 }
 
-fn play(deck1: &mut Deck, deck2: &mut Deck) -> Player {
+fn part_two(input: &str) -> usize
+{
+    let (mut d1, mut d2) = load(input);
+
+    let winner = play(&mut d1, &mut d2);
+    let cards = if winner == Player::One { d1 } else { d2 };
+    cards.iter()
+        .rev()
+        .enumerate()
+        .map(|(i, &v)| v * (i + 1))
+        .sum()
+}
+
+fn load(input: &str) -> (Deck, Deck)
+{
+    let (s1, s2) = input.split_once("\n\n").unwrap();
+    let v1 = s1.lines()
+        .skip(1)
+        .flat_map(|s| s.parse::<usize>())
+        .collect();
+
+    let v2 = s2.lines()
+        .skip(1)
+        .flat_map(|s| s.parse::<usize>())
+        .collect();
+
+    (v1, v2)
+}
+
+fn play(d1: &mut Deck, d2: &mut Deck) -> Player
+{
     let mut rounds = Vec::new();
 
-    let mut winner = None;
-    while winner.is_none() {
-        let round = Round (deck1.clone(), deck2.clone());
-        if rounds.contains(&round) {
-            winner = Some(Player::One)
-        } else {
-            let card1 = deck1.pop_front().unwrap();
-            let card2 = deck2.pop_front().unwrap();
+    loop {
+        let round = Round (hash(d1), hash(d2));
 
-            let round_winner = if deck1.len() >= card1 && deck2.len() >= card2 {
-                let mut d1: Deck = deck1.iter().take(card1).cloned().collect();
-                let mut d2: Deck = deck2.iter().take(card2).cloned().collect();
+        if rounds.contains(&round) {
+            return Player::One;
+        } else {
+            rounds.push(round);
+
+            let c1 = d1.pop_front().unwrap();
+            let c2 = d2.pop_front().unwrap();
+
+            let round_winner = if d1.len() >= c1 && d2.len() >= c2 {
+                let mut d1 = d1.iter().take(c1).cloned().collect();
+                let mut d2 = d2.iter().take(c2).cloned().collect();
                 play(&mut d1, &mut d2)
-            } else if card1 > card2 { 
-                Player::One 
-            } else { 
+            } else if c1 > c2 {
+                Player::One
+            } else {
                 Player::Two
             };
 
             if round_winner == Player::One {
-                deck1.push_back(card1);
-                deck1.push_back(card2);
+                d1.push_back(c1);
+                d1.push_back(c2);
             } else {
-                deck2.push_back(card2);
-                deck2.push_back(card1);
+                d2.push_back(c2);
+                d2.push_back(c1);
             }
-            rounds.push(round);
 
-            if deck1.is_empty() {
-                winner = Some(Player::Two)
-            } else if deck2.is_empty() {
-                winner = Some(Player::One)
+            if d1.is_empty() {
+                return Player::Two;
+            } else if d2.is_empty() {
+                return Player::One;
             }
         }
     }
+}
 
-    winner.unwrap()
+fn hash<T: Hash>(t: &T) -> u64
+{
+    use std::hash::{DefaultHasher, Hasher};
+
+    let mut s = DefaultHasher::new();
+    t.hash(&mut s);
+    s.finish()
+}
+
+
+#[derive(Debug, Eq, PartialEq)]
+enum Player {
+    One,
+    Two,
 }
 
 #[derive(Eq, PartialEq)]
-struct Round (Deck, Deck);
+struct Round (u64, u64);
 
 
 #[cfg(test)]
@@ -116,24 +140,30 @@ mod tests {
     use super::*;
 
     #[test]
-    fn it_works() {
-        let decks = load(include_str!("../input.txt"));
-
-        let score = part_one(&decks);
-        assert_eq!(score, 35818);
-
-        let score = part_two(&decks);
-        assert_eq!(score, 34771);
+    fn input_part_one()
+    {
+        let input = include_str!("../input.txt");
+        assert_eq!(part_one(input), 35818);
     }
 
     #[test]
-    fn small() {
-        let decks = load(include_str!("../example.txt"));
+    fn input_part_two()
+    {
+        let input = include_str!("../input.txt");
+        assert_eq!(part_two(input), 34771);
+    }
 
-        let score = part_one(&decks);
-        assert_eq!(score, 306);
+    #[test]
+    fn example_part_one()
+    {
+        let input = include_str!("../example.txt");
+        assert_eq!(part_one(input), 306);
+    }
 
-        let score = part_two(&decks);
-        assert_eq!(score, 291);
+    #[test]
+    fn example_part_two()
+    {
+        let input = include_str!("../example.txt");
+        assert_eq!(part_two(input), 291);
     }
 }

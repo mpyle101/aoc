@@ -1,7 +1,7 @@
 use std::collections::VecDeque;
 use std::hash::Hash;
 
-type Deck = VecDeque<usize>;
+type Deck = VecDeque<u8>;
 
 fn main()
 {
@@ -40,7 +40,7 @@ fn part_one(input: &str) -> usize
     cards.iter()
         .rev()
         .enumerate()
-        .map(|(i, &v)| v * (i + 1))
+        .map(|(i, &v)| v as usize * (i + 1))
         .sum()
 }
 
@@ -53,7 +53,7 @@ fn part_two(input: &str) -> usize
     cards.iter()
         .rev()
         .enumerate()
-        .map(|(i, &v)| v * (i + 1))
+        .map(|(i, &v)| v as usize * (i + 1))
         .sum()
 }
 
@@ -62,12 +62,12 @@ fn load(input: &str) -> (Deck, Deck)
     let (s1, s2) = input.split_once("\n\n").unwrap();
     let v1 = s1.lines()
         .skip(1)
-        .flat_map(|s| s.parse::<usize>())
+        .flat_map(|s| s.parse::<u8>())
         .collect();
 
     let v2 = s2.lines()
         .skip(1)
-        .flat_map(|s| s.parse::<usize>())
+        .flat_map(|s| s.parse::<u8>())
         .collect();
 
     (v1, v2)
@@ -78,15 +78,14 @@ fn play(d1: &mut Deck, d2: &mut Deck) -> Player
     let mut rounds = Vec::new();
 
     loop {
-        let round = Round (hash(d1), hash(d2));
-
+        let round = (hash(d1), hash(d2));
         if rounds.contains(&round) {
             return Player::One;
         } else {
             rounds.push(round);
 
-            let c1 = d1.pop_front().unwrap();
-            let c2 = d2.pop_front().unwrap();
+            let c1 = d1.pop_front().unwrap() as usize;
+            let c2 = d2.pop_front().unwrap() as usize;
 
             let round_winner = if d1.len() >= c1 && d2.len() >= c2 {
                 let mut d1 = d1.iter().take(c1).cloned().collect();
@@ -99,11 +98,11 @@ fn play(d1: &mut Deck, d2: &mut Deck) -> Player
             };
 
             if round_winner == Player::One {
-                d1.push_back(c1);
-                d1.push_back(c2);
+                d1.push_back(c1 as u8);
+                d1.push_back(c2 as u8);
             } else {
-                d2.push_back(c2);
-                d2.push_back(c1);
+                d2.push_back(c2 as u8);
+                d2.push_back(c1 as u8);
             }
 
             if d1.is_empty() {
@@ -124,15 +123,11 @@ fn hash<T: Hash>(t: &T) -> u64
     s.finish()
 }
 
-
 #[derive(Debug, Eq, PartialEq)]
 enum Player {
     One,
     Two,
 }
-
-#[derive(Eq, PartialEq)]
-struct Round (u64, u64);
 
 
 #[cfg(test)]

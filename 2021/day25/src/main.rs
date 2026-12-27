@@ -25,7 +25,8 @@ fn part_one(input: &str) -> i32
     steps
 }
 
-fn load(input: &str) -> Matrix<u8> {
+fn load(input: &str) -> Matrix<u8>
+{
     Matrix::from_rows(input.lines().map(|l| l.bytes())).unwrap()
 }
 

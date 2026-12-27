@@ -1,105 +1,80 @@
 use pathfinding::matrix::Matrix;
 
-fn main() {
-    use std::fs;
+fn main()
+{
     use std::time::Instant;
-    
-    let input = fs::read_to_string("./input.txt").unwrap();
-    let cucumbers = load(&input);
 
-    let t1 = Instant::now();
-    let steps = part_one(&cucumbers);
-    let t2 = Instant::now();
-    println!("Part 1: {steps} {:?}", t2 - t1);
+    let input = include_str!("../input.txt");
+
+    let t = Instant::now();
+    let result = part_one(input);
+    println!("Part 1: {result} ({:?})", t.elapsed());
 }
 
-fn load(input: &str) -> Matrix<char> {
-    Matrix::from_rows(input.lines().map(|l| l.chars())).unwrap()
-}
-
-fn part_one(cucumbers: &Matrix<char>) -> i32 {
-    let mut m = cucumbers.clone();
-
+fn part_one(input: &str) -> i32
+{
+    let mut m = load(input);
     let mut steps = 0;
     let mut moved = true;
 
-    while moved { 
+    while moved {
         steps += 1;
-        moved = step_east(&m).is_some_and(|m1| { m = m1; true });
-        moved = step_south(&m).map_or(moved, |m1| { m = m1; true });
+        (m, moved) = step(&m);
     }
 
     steps
 }
 
-fn step_east(mat: &Matrix<char>) -> Option<Matrix<char>> {
-    let mut m = mat.clone();
-
-    let mut moved = false;
-    mat.indices()
-        .filter(|&rc| mat.get(rc).is_some_and(|v| *v == '>'))
-        .for_each(|rc| {
-            let rc1 = (rc.0, (rc.1 + 1) % m.columns);
-            if mat.get(rc1).is_some_and(|v| *v == '.') { 
-                moved = true;
-                if let Some(v) = m.get_mut(rc)  { *v = '.' };
-                if let Some(v) = m.get_mut(rc1) { *v = '>' };
-            }
-        });
-
-    moved.then_some(m)
+fn load(input: &str) -> Matrix<u8> {
+    Matrix::from_rows(input.lines().map(|l| l.bytes())).unwrap()
 }
 
-fn step_south(mat: &Matrix<char>) -> Option<Matrix<char>> {
-    let mut m = mat.clone();
+fn step(m: &Matrix<u8>) -> (Matrix<u8>, bool)
+{
+    let nrows = m.rows;
+    let ncols = m.columns;
 
     let mut moved = false;
-    mat.indices()
-        .filter(|&rc| mat.get(rc).is_some_and(|v| *v == 'v'))
-        .for_each(|rc| {
-            let rc1 = ((rc.0 + 1) % m.rows, rc.1);
-            if mat.get(rc1).is_some_and(|v| *v == '.') { 
-                moved = true;
-                if let Some(v) = m.get_mut(rc)  { *v = '.' };
-                if let Some(v) = m.get_mut(rc1) { *v = 'v' };
-            }
+
+    let mut m1 = m.clone();
+    m.items()
+        .filter(|(_, c)| **c == b'>')
+        .map(|(p, _)| (p, (p.0, (p.1 + 1) % ncols)))
+        .filter(|(_, p)| m[p] == b'.')
+        .for_each(|(p1, p2)| {
+            (m1[p1], m1[p2]) = (b'.', b'>');
+            moved = true;
         });
 
-    moved.then_some(m)
-}
-
-#[allow(dead_code)]
-fn print(m: &Matrix<char>) {
-    (0..m.rows).for_each(|r| {
-        (0..m.columns).for_each(|c| {
-            print!("{}", *m.get((r, c)).unwrap())
+    let mut m2 = m1.clone();
+    m1.items()
+        .filter(|(_, c)| **c == b'v')
+        .map(|(p, _)| (p, ((p.0 + 1) % nrows, p.1)))
+        .filter(|(_, p)| m1[p] == b'.')
+        .for_each(|(p1, p2)| {
+            (m2[p1], m2[p2]) = (b'.', b'v');
+            moved = true;
         });
-        println!();
-    });
-    println!();
+
+    (m2, moved)
 }
 
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::fs;
 
     #[test]
-    fn it_works() {
-        let input = fs::read_to_string("./input.txt").unwrap();
-        let cucumbers = load(&input);
-    
-        let steps = part_one(&cucumbers);
-        assert_eq!(steps, 568);
+    fn input_part_one()
+    {
+        let input = include_str!("../input.txt");
+        assert_eq!(part_one(input), 568);
     }
 
     #[test]
-    fn small() {
-        let input = fs::read_to_string("./test.txt").unwrap();
-        let cucumbers = load(&input);
-    
-        let steps = part_one(&cucumbers);
-        assert_eq!(steps, 58);
+    fn example_part_one()
+    {
+        let input = include_str!("../example.txt");
+        assert_eq!(part_one(input), 58);
     }
 }

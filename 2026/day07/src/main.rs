@@ -163,6 +163,36 @@ fn build_rows<'a>(
     (rows, cols)
 }
 
+/**
+    Sparse Gaussian elimination, targeting a single variable.
+
+    The goal isn't to solve every variable in the system. We only care about
+    finding the value of target. We repeatedly eliminate variables that aren't
+    the target. We don't need to back-substitute or solve the remaining variables.
+    We only need one equation that directly determines our target.
+
+    'used' tracks equations already selected as pivot rows, while
+    'eliminated' tracks variables that have already been eliminated.
+
+    'pivot_col()' chooses the next variable to eliminate, preferring the
+    variable appearing in the fewest available equations. This helps
+    minimize fill-in (new coefficients introduced during elimination).
+
+    'pivot_row()' chooses an equation containing that variable, preferring
+    the largest absolute coefficient for numerical stability.
+
+    Using that equation as the pivot, we eliminate the chosen variable
+    from every other equation containing it. This is done by subtracting
+    an appropriate multiple of the pivot equation.
+
+    Repeat until no more variables can be eliminated.
+
+    The target variable is deliberately never chosen as a pivot. By leaving
+    it until last, we hope to produce an equation containing only the target.
+    Once we find one, its value is simply the right-hand side divided by its
+    coefficient.
+**/
+
 fn pivot_col(
     cols: &[HashSet<usize>],
     eliminated: &[bool],
@@ -206,7 +236,6 @@ fn solve(
     let mut pivot_rows = vec![None; n];
     let mut eliminated = vec![false; n];
 
-    // Keep target until last.
     for _ in 0..n {
         let Some(p_col) = pivot_col(cols, &eliminated, &used, target) else {
             break;
@@ -229,8 +258,7 @@ fn solve(
             .collect::<Vec<_>>();
 
         for i in affected {
-            let row = &mut rows[i];
-
+            let row  = &mut rows[i];
             let coef = row.coef.get(&p_col)
                 .map(|n| *n / p_val)
                 .unwrap();

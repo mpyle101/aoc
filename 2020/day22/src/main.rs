@@ -26,7 +26,6 @@ fn part_one(input: &str) -> usize
         let c1 = d1.pop_front().unwrap();
         let c2 = d2.pop_front().unwrap();
 
-        assert!(c1 != c2);
         if c1 > c2 {
             d1.push_back(c1);
             d1.push_back(c2);
@@ -75,15 +74,15 @@ fn load(input: &str) -> (Deck, Deck)
 
 fn play(d1: &mut Deck, d2: &mut Deck) -> Player
 {
-    let mut rounds = Vec::new();
+    use rustc_hash::FxHashSet;
+
+    let mut rounds = FxHashSet::default();
 
     loop {
         let round = (hash(d1), hash(d2));
-        if rounds.contains(&round) {
+        if !rounds.insert(round) {
             return Player::One;
         } else {
-            rounds.push(round);
-
             let c1 = d1.pop_front().unwrap() as usize;
             let c2 = d2.pop_front().unwrap() as usize;
 

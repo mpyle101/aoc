@@ -3,6 +3,7 @@ fn main()
     use std::time::Instant;
 
     let input = include_str!("../input.txt");
+
     let t = Instant::now();
     let result = part_one(input);
     println!("Part 1: {result} ({:?})", t.elapsed());

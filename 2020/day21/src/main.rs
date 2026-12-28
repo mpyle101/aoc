@@ -1,36 +1,64 @@
 use std::collections::{HashMap, HashSet};
 
-fn main() {
-    let recipes = load(include_str!("../input.txt"));
-    let allergens = find_allergens(&recipes);
 
-    let count = part_one(&recipes, &allergens);
-    println!("Part 1: {count}");
+fn main()
+{
+    use std::time::Instant;
 
-    let ingredients = part_two(&allergens);
-    println!("Part 2: {ingredients}");
+    let input = include_str!("../input.txt");
+
+    let t = Instant::now();
+    let result = part_one(input);
+    println!("Part 1: {result} ({:?})", t.elapsed());
+
+    let t = Instant::now();
+    let result = part_two(input);
+    println!("Part 2: {result} ({:?})", t.elapsed());
 }
 
-fn part_one(recipes: &[Recipe], allergens: &HashMap<&str, &str>) -> usize {
+fn part_one(input: &str) -> usize
+{
+    let recipes = load(input);
+    let allergens = find_allergens(&recipes);
+
     recipes.iter()
         .map(|r| r.ingredients.iter().filter(|&e| !allergens.contains_key(e)).count())
         .sum()
 }
 
-fn part_two(allergens: &HashMap<&str, &str>) -> String {
+fn part_two(input: &str) -> String
+{
+    let recipes = load(input);
+    let allergens = find_allergens(&recipes);
+
+
     let mut values: Vec<_> = allergens.iter().map(|(&k, &v)| (v, k)).collect();
     values.sort_unstable();
     values.iter().map(|(_, k)| *k).collect::<Vec<_>>().join(",")
 }
 
-fn find_allergens<'a>(recipes: &'a [Recipe]) -> HashMap<&'a str, &'a str> {
+fn load(input: &str) -> Vec<Recipe<'_>>
+{
+    input.lines()
+        .map(|s| s[..s.len()-1].split(" (contains ").collect::<Vec<_>>())
+        .map(|v| {
+            let allergens: Vec<_> = v[1].split(", ").collect();
+            let ingredients: Vec<_> = v[0].split(' ').collect();
+
+            Recipe { allergens, ingredients }
+        })
+        .collect()
+}
+
+fn find_allergens<'a>(recipes: &'a [Recipe]) -> HashMap<&'a str, &'a str>
+{
     let mut allergens: HashMap<&str, HashSet<&str>> = HashMap::new();
+
     for r in recipes {
         let i = r.ingredients.iter().copied().collect::<HashSet<_>>();
-        for a in r.allergens.clone() {
-            let mut s = allergens.get(a).unwrap_or(&i).clone();
-            s = &s & &i;
-            allergens.insert(a, s);
+        for a in r.allergens.iter() {
+            let s = allergens.entry(a).or_insert(i.clone());
+            *s = &*s & &i;
         }
     }
 
@@ -60,18 +88,6 @@ fn find_allergens<'a>(recipes: &'a [Recipe]) -> HashMap<&'a str, &'a str> {
     found
 }
 
-fn load(input: &str) -> Vec<Recipe<'_>> {
-    input.lines()
-        .map(|s| s[..s.len()-1].split(" (contains ").collect::<Vec<_>>())
-        .map(|v| {
-            let allergens: Vec<_> = v[1].split(", ").collect();
-            let ingredients: Vec<_> = v[0].split(' ').collect();
-
-            Recipe { allergens, ingredients }
-        })
-        .collect()
-}
-
 #[derive(Debug)]
 struct Recipe<'a> {
     allergens: Vec<&'a str>,
@@ -84,14 +100,16 @@ mod tests {
     use super::*;
 
     #[test]
-    fn it_works() {
-        let recipes = load(include_str!("../input.txt"));
-        let allergens = find_allergens(&recipes);
+    fn input_part_one()
+    {
+        let input = include_str!("../input.txt");
+        assert_eq!(part_one(input), 2125);
+    }
 
-        let count = part_one(&recipes, &allergens);
-        assert_eq!(count, 2125);
-
-        let ingredients = part_two(&allergens);
-        assert_eq!(ingredients, "phc,spnd,zmsdzh,pdt,fqqcnm,lsgqf,rjc,lzvh");
+    #[test]
+    fn input_part_two()
+    {
+        let input = include_str!("../input.txt");
+        assert_eq!(part_two(input), "phc,spnd,zmsdzh,pdt,fqqcnm,lsgqf,rjc,lzvh");
     }
 }

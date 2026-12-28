@@ -1,54 +1,32 @@
-use std::collections::HashSet;
+use rustc_hash::FxHashSet;
 
-fn main() {
-    use std::{fs, time::Instant};
-    
-    let input = fs::read_to_string("./input.txt").unwrap();
-    let nodes = load(&input);
+type Nodes = FxHashSet<(i32, i32)>;
 
-    let t1 = Instant::now();
-    let infections = part_one(&nodes);
-    let t2 = Instant::now();
-    println!("Part 1: {} {:?}", infections, t2 - t1);
+fn main()
+{
+    use std::time::Instant;
 
-    let t1 = Instant::now();
-    let infections = part_two(&nodes);
-    let t2 = Instant::now();
-    println!("Part 2: {} {:?}", infections, t2 - t1);
+    let input = include_str!("../input.txt");
+
+    let t = Instant::now();
+    let result = part_one(input);
+    println!("Part 1: {result} ({:?})", t.elapsed());
+
+    let t = Instant::now();
+    let result = part_two(input);
+    println!("Part 2: {result} ({:?})", t.elapsed());
 }
 
-type Nodes = HashSet<(i32, i32)>;
+fn part_one(input: &str) -> usize
+{
+    let mut infected = load(input);
 
-#[derive(Clone, Copy)]
-enum State {
-    Flagged,
-    Infected,
-    Weakened,
-}
-
-fn load(input: &str) -> Nodes {
-    input.lines().enumerate()
-        .flat_map(|(y, s)| {
-            s.chars()
-                .enumerate()
-                .filter_map(move |(x, c)| 
-                    if c == '#' { 
-                        Some((x as i32, y as i32))
-                    } else { 
-                        None 
-                    })
-        })
-        .collect()
-}
-
-fn part_one(nodes: &Nodes) -> usize {
     // North, East, South, West
     // Left  = if facing == 0 { 3 } else { facing - 1 }
     // Right = (facing + 1) % 4
     let dir = [(0, -1), (1, 0), (0, 1), (-1, 0)];
-    let mut facing   = 0;            // north
-    let mut carrier  = (12, 12);     // middle
-    let mut infected = nodes.clone();
+    let mut facing  = 0;            // north
+    let mut carrier = (12, 12);     // middle
 
     let mut infections = 0;
     (0..10_000).for_each(|_| {
@@ -68,9 +46,12 @@ fn part_one(nodes: &Nodes) -> usize {
     infections
 }
 
-fn part_two(nodes: &Nodes) -> usize {
-    use std::collections::HashMap;
+fn part_two(input: &str) -> usize
+{
+    use rustc_hash::FxHashMap;
     use State::*;
+
+    let nodes = load(input);
 
     // North, East, South, West
     // Left  = if facing == 0 { 3 } else { facing - 1 }
@@ -80,32 +61,31 @@ fn part_two(nodes: &Nodes) -> usize {
     let mut carrier  = (12, 12);     // middle
     let mut infected = nodes.iter()
         .map(|pt| (*pt, Infected))
-        .collect::<HashMap<_, _>>();
+        .collect::<FxHashMap<_, _>>();
 
     let mut infections = 0;
     (0..10_000_000).for_each(|_| {
-        if let Some(&st) = infected.get(&carrier) {
-            match st {
-                Flagged => {
-                    // Clean and reverse direction
-                    facing = (facing + 2) % 4;
-                    infected.remove(&carrier)
-                },
-                Weakened => {
-                    // Infect and keep going
-                    infections += 1;
-                    infected.insert(carrier, Infected)
-                },
-                Infected => {
-                    // Flag for cleaning and turn right
-                    facing = (facing + 1) % 4;
-                    infected.insert(carrier, Flagged)
-                },
-            };
-        } else {
-            // Weaken and turn left
-            infected.insert(carrier, Weakened);
-            facing = if facing == 0 { 3 } else { facing - 1 };
+        match infected.get(&carrier) {
+            Some(Flagged) => {
+                // Clean and reverse direction
+                facing = (facing + 2) % 4;
+                infected.remove(&carrier);
+            },
+            Some(Weakened) => {
+                // Infect and keep going
+                infected.insert(carrier, Infected);
+                infections += 1;
+            },
+            Some(Infected) => {
+                // Flag for cleaning and turn right
+                facing = (facing + 1) % 4;
+                infected.insert(carrier, Flagged);
+            },
+            None => {
+                // Weaken and turn left
+                infected.insert(carrier, Weakened);
+                facing = if facing == 0 { 3 } else { facing - 1 };
+            }
         }
         carrier = (carrier.0 + dir[facing].0, carrier.1 + dir[facing].1)
     });
@@ -113,21 +93,45 @@ fn part_two(nodes: &Nodes) -> usize {
     infections
 }
 
+fn load(input: &str) -> Nodes
+{
+    input.lines().enumerate()
+        .flat_map(|(y, s)| {
+            s.chars()
+                .enumerate()
+                .filter_map(move |(x, c)|
+                    if c == '#' {
+                        Some((x as i32, y as i32))
+                    } else {
+                        None
+                    })
+        })
+        .collect()
+}
+
+#[derive(Clone, Copy)]
+enum State {
+    Flagged,
+    Infected,
+    Weakened,
+}
+
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::fs;
 
     #[test]
-    fn it_works() {
-        let input = fs::read_to_string("./input.txt").unwrap();
-        let nodes = load(&input);
-    
-        let infections = part_one(&nodes);
-        assert_eq!(infections, 5575);
-    
-        let infections = part_two(&nodes);
-        assert_eq!(infections, 2511991);
+    fn input_part_one()
+    {
+        let input = include_str!("../input.txt");
+        assert_eq!(part_one(input), 5575);
+    }
+
+    #[test]
+    fn input_part_two()
+    {
+        let input = include_str!("../input.txt");
+        assert_eq!(part_two(input), 2511991);
     }
 }

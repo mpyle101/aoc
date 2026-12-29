@@ -1,3 +1,5 @@
+use std::hash::Hash;
+
 fn main()
 {
     use std::time::Instant;
@@ -30,24 +32,25 @@ fn part_one(input: &str) -> usize
 
 fn part_two(input: &str) -> usize
 {
-    use std::collections::HashMap;
+    use rustc_hash::FxHashMap;
 
     let mut field = load(input);
 
     let mut left = 0;
-    let mut states = HashMap::new();
+    let mut states = FxHashMap::default();
     for cycle in 1..=1_000_000_000 {
         tilt_north(&mut field);
         tilt_west(&mut field);
         tilt_south(&mut field);
         tilt_east(&mut field);
-    
-        if let Some(n) = states.get(&field) {
+
+        let h = hash(&field);
+        if let Some(n) = states.get(&h) {
             let step = cycle - n;
             left = (1_000_000_000 - cycle) % step;
             break;
         } else {
-            states.insert(field.clone(), cycle);
+            states.insert(h, cycle);
         }
     }
 
@@ -146,6 +149,15 @@ fn tilt_east(field: &mut [Vec<char>])
                 }
             }
         })
+}
+
+fn hash<T: Hash>(t: &T) -> u64
+{
+    use std::hash::{DefaultHasher, Hasher};
+
+    let mut s = DefaultHasher::new();
+    t.hash(&mut s);
+    s.finish()
 }
 
 #[allow(dead_code)]

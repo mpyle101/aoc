@@ -1,4 +1,5 @@
-use std::{collections::HashSet, hash::Hash};
+use std::hash::Hash;
+use rustc_hash::FxHashSet;
 
 #[derive(Eq, Clone, Copy, Debug, Hash, PartialEq)]
 struct Robot {
@@ -26,7 +27,7 @@ fn main()
 fn part_one(input: &str, nrows: i32, ncols: i32) -> usize
 {
     let mut robots = load(input).unwrap();
-    (0..100).for_each(|_| 
+    (0..100).for_each(|_|
         robots.iter_mut()
             .for_each(|robot| { *robot = move_robot(*robot, nrows, ncols); })
     );
@@ -46,9 +47,7 @@ fn part_one(input: &str, nrows: i32, ncols: i32) -> usize
 
 fn part_two(input: &str, nrows: i32, ncols: i32) -> usize
 {
-    use std::hash::{DefaultHasher, Hasher};
-
-    // For looking for the top of a tree anywhere in the data.
+    // Look for the top of a tree anywhere in the data.
     // Yes, we don't need the (0, 0) but it looks nicer. :)
     let tree_top = [
                           (0, 0),
@@ -57,7 +56,7 @@ fn part_two(input: &str, nrows: i32, ncols: i32) -> usize
     ];
 
     let mut robots = load(input).unwrap();
-    let mut hashes = HashSet::new();
+    let mut hashes = FxHashSet::default();
 
     let mut steps = 1;
     'outer: loop {
@@ -65,7 +64,7 @@ fn part_two(input: &str, nrows: i32, ncols: i32) -> usize
             .for_each(|robot| { *robot = move_robot(*robot, nrows, ncols); });
 
         // Hash sets are faster to search than vectors.
-        let pos = robots.iter().map(|r| (r.x, r.y)).collect::<HashSet<_>>();
+        let pos = robots.iter().map(|r| (r.x, r.y)).collect::<FxHashSet<_>>();
         for p in &pos {
             if tree_top.iter().all(|d| pos.contains(&(p.0 + d.0, p.1 + d.1))) {
                 break 'outer
@@ -74,15 +73,23 @@ fn part_two(input: &str, nrows: i32, ncols: i32) -> usize
 
         // Stop when we start to cycle in case we need to start again
         // with a larger tree top.
-        let mut hasher = DefaultHasher::new();
-        robots.hash(&mut hasher);
-        if !hashes.insert(hasher.finish()) {
+        let h = hash(&robots);
+        if !hashes.insert(h) {
             break;
         }
         steps += 1
     };
 
     steps
+}
+
+fn hash<T: Hash>(t: &T) -> u64
+{
+    use std::hash::{DefaultHasher, Hasher};
+
+    let mut s = DefaultHasher::new();
+    t.hash(&mut s);
+    s.finish()
 }
 
 fn move_robot(robot: Robot, nrows: i32, ncols: i32) -> Robot

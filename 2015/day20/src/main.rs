@@ -18,13 +18,13 @@ fn part_one(input: &str) -> usize
     let presents = input.parse::<usize>().unwrap();
 
     let last = presents / 10;
-    let mut v = vec![0_usize;last];
+    let mut v = vec![1;last];
 
-    (1..last).for_each(|i| {
+    (2..last).for_each(|i| {
         (i..last).step_by(i)
             .for_each(|elf| v[elf] += i * 10);
     });
-    
+
     v.iter().position(|n| *n >= presents).unwrap()
 }
 
@@ -35,15 +35,15 @@ fn part_two(input: &str) -> usize
 
     let presents = input.parse::<usize>().unwrap();
 
-    let last = presents / 10;
-    let mut v = vec![0_usize;last];
+    let last = presents / 11;
+    let mut v = vec![1;last];
 
-    (1..last).for_each(|i| {
+    (2..last).for_each(|i| {
         let n = min(i*50, last);
         (i..n).step_by(i)
             .for_each(|elf| v[elf] += i * 11);
     });
-    
+
     v.iter().position(|n| *n >= presents).unwrap()
 }
 

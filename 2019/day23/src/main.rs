@@ -4,16 +4,26 @@ use vm::Vm;
 type Network = HashMap<i64, Vm>;
 type Packets = HashMap<i64, Vec<(i64, i64)>>;
 
-fn main() {
-    let program = include_str!("./nic.txt");
+fn main()
+{
+    use std::time::Instant;
 
-    println!("Part 1: {}", part_one(program));
-    println!("Part 2: {}", part_two(program));
+    let input = include_str!("../input.txt");
+
+    let t = Instant::now();
+    let result = part_one(input);
+    println!("Part 1: {result} ({:?})", t.elapsed());
+
+    let t = Instant::now();
+    let result = part_two(input);
+    println!("Part 2: {result} ({:?})", t.elapsed());
 }
 
-fn part_one(nic: &str) -> i64 {
+fn part_one(input: &str) -> i64
+{
+    let mut network = load(input);
+
     let mut packets = HashMap::new();
-    let mut network = setup_network(nic);
     loop {
         for vm in network.values_mut() {
             vm.cont().unwrap();
@@ -30,11 +40,13 @@ fn part_one(nic: &str) -> i64 {
     }
 }
 
-fn part_two(nic: &str) -> i64 {
+fn part_two(input: &str) -> i64
+{
+    let mut network = load(input);
+
     let mut nat = (0, 0);
     let mut last_y = -1;
     let mut packets = HashMap::new();
-    let mut network = setup_network(nic);
     loop {
         for vm in network.values_mut() {
             vm.cont().unwrap();
@@ -63,9 +75,10 @@ fn part_two(nic: &str) -> i64 {
     }
 }
 
-fn setup_network(nic: &str) -> Network {
+fn load(input: &str) -> Network
+{
     (0..50)
-        .map(|n| (n, Vm::new(nic).unwrap()))
+        .map(|n| (n, Vm::new(input).unwrap()))
         .map(|(n, mut vm)| {
             vm.exec().unwrap();
             vm.write(n);
@@ -74,7 +87,8 @@ fn setup_network(nic: &str) -> Network {
         .collect()
 }
 
-fn process_packets(packets: &mut Packets, network: &mut Network) {
+fn process_packets(packets: &mut Packets, network: &mut Network)
+{
     network.iter_mut().for_each(|(nic, vm)| {
         match packets.remove(nic) {
             Some(v) => v.iter().for_each(|&(x, y)| {
@@ -89,16 +103,19 @@ fn process_packets(packets: &mut Packets, network: &mut Network) {
 
 #[cfg(test)]
 mod tests {
-  use super::*;
+    use super::*;
 
-  #[test]
-  fn it_works() {
-    let program = include_str!("./nic.txt");
+    #[test]
+    fn input_part_one()
+    {
+        let input = include_str!("../input.txt");
+        assert_eq!(part_one(input), 21160);
+    }
 
-    let y = part_one(program);
-    assert_eq!(y, 21160);
-
-    let y = part_two(program);
-    assert_eq!(y, 14327);
-  }
+    #[test]
+    fn input_part_two()
+    {
+        let input = include_str!("../input.txt");
+        assert_eq!(part_two(input), 14327);
+    }
 }

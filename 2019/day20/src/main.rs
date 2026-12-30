@@ -1,37 +1,63 @@
-use pathfinding::prelude::bfs;
-use std::collections::{HashMap, HashSet};
 use std::cmp::max;
+use rustc_hash::{FxHashMap, FxHashSet};
 
-// x, y, z
-type Pos = ((i32, i32), i32);
 type Loc = (i32, i32);
+type Pos = ((i32, i32), i32);   // x, y, z
+type Gates = Vec<((Loc, Loc, i32), [char;2])>;
 
-fn main() {
-    let maze = load(include_str!("./maze.txt"));
 
-    let path = part_one(&maze).unwrap();
-    println!("Part one: {}", path.len() - 1);
+fn main()
+{
+    use std::time::Instant;
 
-    let path = part_two(&maze).unwrap();
-    println!("Part two: {}", path.len() - 1);
+    let input = include_str!("../input.txt");
+
+    let t = Instant::now();
+    let result = part_one(input);
+    println!("Part 1: {result} ({:?})", t.elapsed());
+
+    let t = Instant::now();
+    let result = part_two(input);
+    println!("Part 2: {result} ({:?})", t.elapsed());
 }
 
-fn part_one(maze: &Maze) -> Option<Vec<Pos>> {
-    bfs(&maze.aa, |p| maze.successors(p, false), |&p| p == maze.zz)
+fn part_one(input: &str) -> usize
+{
+    use pathfinding::prelude::bfs;
+
+    let maze = load(input);
+    let path = bfs(
+        &maze.aa,
+        |p| maze.successors(p, false),
+        |&p| p == maze.zz
+    ).unwrap();
+
+    path.len() - 1
 }
 
-fn part_two(maze: &Maze) -> Option<Vec<Pos>> {
-    bfs(&maze.aa, |p| maze.successors(p, true), |&p| p == maze.zz)
+fn part_two(input: &str) -> usize
+{
+    use pathfinding::prelude::bfs;
+
+    let maze = load(input);
+    let path = bfs(
+        &maze.aa,
+        |p| maze.successors(p, true),
+        |&p| p == maze.zz
+    ).unwrap();
+
+    path.len() - 1
 }
 
-fn load(maze: &str) -> Maze {   
+fn load(maze: &str) -> Maze
+{
     let mut gates = Vec::new();
-    let mut doors = HashMap::new();
-    let mut walls = HashSet::new();
+    let mut doors = FxHashMap::default();
+    let mut walls = FxHashSet::default();
 
     let mut max_y = 0;
     maze.lines().enumerate().for_each(|(y, _)| max_y = y as i32);
-    
+
     let mut max_x = 0;
     for (y, line) in maze.lines().enumerate() {
         let mut prev = ['*', '*'];
@@ -48,7 +74,7 @@ fn load(maze: &str) -> Maze {
         }
     }
 
-    let mut portals_by_name: HashMap<[char;2], Portal> = HashMap::new();
+    let mut portals_by_name: FxHashMap<[char;2], Portal> = FxHashMap::default();
     gates.iter().for_each(|&(pos, name)| {
         if let Some(portal) = portals_by_name.get_mut(&name) {
             portal.gate2 = pos;
@@ -59,15 +85,14 @@ fn load(maze: &str) -> Maze {
 
     let aa = portals_by_name.remove(&['A','A']).unwrap().gate1.1;
     let zz = portals_by_name.remove(&['Z','Z']).unwrap().gate1.1;
-    let portals: HashMap<_,_> = portals_by_name.iter()
+    let portals: FxHashMap<_,_> = portals_by_name.iter()
         .flat_map(|(_, p)| vec![
-            (p.gate1.0, (p.gate2.1, p.gate1.2)), (p.gate2.0, (p.gate1.1, p.gate2.2))])
+            (p.gate1.0, (p.gate2.1, p.gate1.2)), (p.gate2.0, (p.gate1.1, p.gate2.2))
+        ])
         .collect();
 
     Maze { aa: (aa, 0), zz: (zz, 0), walls, portals }
 }
-
-type Gates = Vec<((Loc, Loc, i32), [char;2])>;
 
 #[allow(clippy::too_many_arguments)]
 fn make_gate(
@@ -77,8 +102,8 @@ fn make_gate(
     n: i32,
     c: char,
     prev: &[char;2],
-    walls: &HashSet<(i32, i32)>,
-    doors: &mut HashMap<i32, char>,
+    walls: &FxHashSet<(i32, i32)>,
+    doors: &mut FxHashMap<i32, char>,
     gates: &mut Gates,
 ) {
     match prev {
@@ -104,7 +129,7 @@ fn make_gate(
         ['*', d] => { doors.remove(&(x - 1));
                       gates.push((((x, y), (x + 1, y), -1), [*d, c]));
                     }
-        [a , b] => panic!("Bad gate: {} {}", a, b)
+        [a , b]  => panic!("Bad gate: {} {}", a, b)
     }
 }
 
@@ -117,12 +142,13 @@ struct Portal {
 struct Maze {
     aa: Pos,
     zz: Pos,
-    walls: HashSet<(i32, i32)>,
-    portals: HashMap<Loc, (Loc, i32)>,
+    walls: FxHashSet<(i32, i32)>,
+    portals: FxHashMap<Loc, (Loc, i32)>,
 }
 
 impl Maze {
-    fn successors(&self, pt: &Pos, recurse: bool) -> Vec<Pos> {
+    fn successors(&self, pt: &Pos, recurse: bool) -> Vec<Pos>
+    {
         let p = pt.0;
         let adjacent = [
             (p.0, p.1 - 1), // above
@@ -151,40 +177,40 @@ impl Maze {
 
 #[cfg(test)]
 mod tests {
-  use super::*;
+    use super::*;
 
-  #[test]
-  fn it_works() {
-    let maze = load(include_str!("./maze.txt"));
+    #[test]
+    fn input_part_one()
+    {
+        let input = include_str!("../input.txt");
+        assert_eq!(part_one(input), 548);
+    }
 
-    let path = part_one(&maze).unwrap();
-    assert_eq!(path.len() - 1, 548);
+    #[test]
+    fn input_part_two()
+    {
+        let input = include_str!("../input.txt");
+        assert_eq!(part_two(input), 6452);
+    }
 
-    let path = part_two(&maze).unwrap();
-    assert_eq!(path.len() - 1, 6452);
-  }
+    #[test]
+    fn example1_part_one()
+    {
+        let input = include_str!("../example1.txt");
+        assert_eq!(part_one(input), 23);
+    }
 
-  #[test]
-  fn small_maze() {
-    let maze = load(include_str!("./test_s.txt"));
+    #[test]
+    fn example2_part_one()
+    {
+        let input = include_str!("../example2.txt");
+        assert_eq!(part_one(input), 58);
+    }
 
-    let path = part_one(&maze).unwrap();
-    assert_eq!(path.len() - 1, 23);
-  }
-
-  #[test]
-  fn medium_maze() {
-    let maze = load(include_str!("./test_m.txt"));
-
-    let path = part_one(&maze).unwrap();
-    assert_eq!(path.len() - 1, 58);
-  }
-
-  #[test]
-  fn recurse_maze() {
-    let maze = load(include_str!("./test_r.txt"));
-
-    let path = part_two(&maze).unwrap();
-    assert_eq!(path.len() - 1, 396);
-  }
+    #[test]
+    fn example3_part_two()
+    {
+        let input = include_str!("../example3.txt");
+        assert_eq!(part_two(input), 396);
+    }
 }

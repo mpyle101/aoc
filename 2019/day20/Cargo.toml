@@ -8,3 +8,4 @@ edition = "2018"
 
 [dependencies]
 pathfinding = "2.1.4"
+rustc-hash = "2.1.5"

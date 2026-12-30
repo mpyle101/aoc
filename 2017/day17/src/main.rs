@@ -1,21 +1,24 @@
-
-fn main() {
+fn main()
+{
     use std::time::Instant;
 
-    let t1 = Instant::now();
-    let value = part_one(328);
-    let t2 = Instant::now();
-    println!("Part 1: {} {:?}", value, t2 - t1);
+    let input = include_str!("../input.txt");
 
-    let t1 = Instant::now();
-    let value = part_two(328);
-    let t2 = Instant::now();
-    println!("Part 2: {} {:?}", value, t2 - t1);
+    let t = Instant::now();
+    let result = part_one(input);
+    println!("Part 1: {result} ({:?})", t.elapsed());
+
+    let t = Instant::now();
+    let result = part_two(input);
+    println!("Part 2: {result} ({:?})", t.elapsed());
 }
 
-fn part_one(steps: usize) -> i32 {
+fn part_one(input: &str) -> i32
+{
     use std::collections::VecDeque;
-    
+
+    let steps = input.parse::<usize>().unwrap();
+
     let mut q = VecDeque::from([0]);
     (1..2018).for_each(|n| {
         q.rotate_left(steps % q.len());
@@ -25,9 +28,12 @@ fn part_one(steps: usize) -> i32 {
     q[0]
 }
 
-fn part_two(steps: usize) -> i32 {
+fn part_two(input: &str) -> i32
+{
     use std::collections::VecDeque;
-    
+
+    let steps = input.parse::<usize>().unwrap();
+
     let mut q = VecDeque::from([0]);
     (1..50_000_000).for_each(|n| {
         q.rotate_left(steps % q.len());
@@ -44,11 +50,16 @@ mod tests {
     use super::*;
 
     #[test]
-    fn it_works() {
-        let value = part_one(328);
-        assert_eq!(value, 1670);
+    fn input_part_one()
+    {
+        let input = include_str!("../input.txt");
+        assert_eq!(part_one(input), 1670);
+    }
 
-        let value = part_two(328);
-        assert_eq!(value, 2316253);
+    #[test]
+    fn input_part_two()
+    {
+        let input = include_str!("../input.txt");
+        assert_eq!(part_two(input), 2316253);
     }
 }

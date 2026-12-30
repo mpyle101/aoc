@@ -43,7 +43,8 @@ fn get_keys(salt: &mut Vec<u8>, v: i32) -> usize
         set_key(salt, n, i);
         let m = mash(salt, v);
 
-        // Order is important.
+        // Order is important so we don't use a 5 repeat as a candidate
+        // and also a validator for that candidate.
         if let Some(c1) = check_hash(&m, 5) {
             candidates.iter()
                 .filter(|(c2, ix)| (i - ix) <= 1000 && c1 == *c2)
@@ -77,8 +78,8 @@ fn set_key(v: &mut Vec<u8>, n: usize, mut i: usize)
 
 fn mash(key: &[u8], n: i32) -> [u8;32]
 {
-    let k = to_ascii_hex(md5::compute(key).into());
-    (1..n).fold(k, |k, _| to_ascii_hex(md5::compute(k).into()))
+    let k = to_ascii_hex(fast_md5::digest(key).into());
+    (1..n).fold(k, |k, _| to_ascii_hex(fast_md5::digest(&k).into()))
 }
 
 fn check_hash(hash: &[u8;32], i: usize) -> Option<u8>

@@ -83,7 +83,7 @@ dependencies = [
 name = "day14"
 version = "0.1.0"
 dependencies = [
- "md5",
+ "fast-md5",
 ]
 
 [[package]]
@@ -166,6 +166,12 @@ name = "equivalent"
 version = "1.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5443807d6dff69373d433ab9ef5378ad8df50ca6298caf15de6e52e24aaf54d5"
+
+[[package]]
+name = "fast-md5"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3d5eae88ed9322ba43db8f1ce3214050d9dea7730f44b2de0769604526b8d584"
 
 [[package]]
 name = "fixedbitset"

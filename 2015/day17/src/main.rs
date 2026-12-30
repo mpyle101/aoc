@@ -20,9 +20,9 @@ fn part_one(input: &str) -> u32
     (1u32..(1 << containers.len()))
         .fold(0, |acc, mut n| {
             let mut v = 0;
-            while let Some(i) = n.lowest_one() {
+            while let Some(i) = n.lowest_one() && v <= 150 {
                 v += containers[i as usize];
-                n &= !(1 << i)
+                n &= !(1 << i);
             }
             acc + (v == 150) as u32
         })
@@ -36,9 +36,9 @@ fn part_two(input: &str) -> usize
         .flat_map(|n: u32| {
             let mut m = n;
             let mut v = 0;
-            while let Some(i) = m.lowest_one() {
+            while let Some(i) = m.lowest_one() && v <= 150 {
                 v += containers[i as usize];
-                m &= !(1 << i)
+                m &= !(1 << i);
             }
             if v == 150 { Some(n.count_ones()) } else { None }
         })

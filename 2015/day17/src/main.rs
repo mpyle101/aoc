@@ -13,37 +13,40 @@ fn main()
     println!("Part 2: {} ({:?})", result, t.elapsed());
 }
 
-fn part_one(input: &str) -> usize
+fn part_one(input: &str) -> u32
 {
-    use itertools::Itertools;
-
     let containers = load(input);
-    (4..containers.len())
-        .flat_map(|n| containers.iter()
-            .combinations(n)
-            .filter(|v| v.iter().cloned().sum::<i32>() == 150)
-        )
-        .count()
+
+    (1u32..(1 << containers.len()))
+        .fold(0, |acc, mut n| {
+            let mut v = 0;
+            while let Some(i) = n.lowest_one() {
+                v += containers[i as usize];
+                n &= !(1 << i)
+            }
+            acc + (v == 150) as u32
+        })
 }
 
 fn part_two(input: &str) -> usize
 {
-    use itertools::Itertools;
-
     let containers = load(input);
-    let mut seqs = (4..containers.len())
-        .flat_map(|n| containers.iter()
-            .combinations(n)
-            .filter(|v| v.iter().cloned().sum::<i32>() == 150)
-            .map(|v| v.len())
-            .collect::<Vec<_>>()
-        )
-        .collect::<Vec<_>>();
-    seqs.sort_unstable();
 
-    seqs.iter()
-        .filter(|&n| *n == seqs[0])
-        .count()
+    let mut v = (1..(1 << containers.len()))
+        .flat_map(|n: u32| {
+            let mut m = n;
+            let mut v = 0;
+            while let Some(i) = m.lowest_one() {
+                v += containers[i as usize];
+                m &= !(1 << i)
+            }
+            if v == 150 { Some(n.count_ones()) } else { None }
+        })
+        .collect::<Vec<_>>();
+    v.sort_unstable();
+
+    let n = v[0];
+    v.iter().take_while(|m| **m == n).count()
 }
 
 fn load(input: &str) -> Vec<i32>

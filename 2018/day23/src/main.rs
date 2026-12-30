@@ -11,10 +11,12 @@ fn main()
     let input = include_str!("../input.txt");
 
     let t = Instant::now();
-    println!("Part 1: {}  ({:?})", part_one(input), t.elapsed());
+    let result = part_one(input);
+    println!("Part 1: {result} ({:?})", t.elapsed());
 
     let t = Instant::now();
-    println!("Part 2: {}  ({:?})", part_two(input), t.elapsed());
+    let result = part_two(input);
+    println!("Part 2: {result} ({:?})", t.elapsed());
 }
 
 fn part_one(input: &str) -> usize
@@ -26,6 +28,7 @@ fn part_one(input: &str) -> usize
 
     let bot = bots[0];
     bots.iter()
+        .skip(1)
         .filter(|b| bot.md(b) <= bot.r)
         .count()
 }
@@ -79,7 +82,7 @@ fn part_two_bron_kerbosch(input: &str) -> i64
 {
     // :sad-panda:
     // Unfortunately, this approach doesn't work for our input set
-    // because using manhattan distance to determine that if a group
+    // because using manhattan distance to determine that: if a group
     // has full pair wise overlap, it has some mutual overlap only
     // works in spaces up to 2D. The overlap.png file shows an example
     // of a data set where all the points touch each other but there
@@ -91,7 +94,7 @@ fn part_two_bron_kerbosch(input: &str) -> i64
     let mut m = BotMap::new();
 
     // Build up a map of each bot to its neighbors based overlapping
-    // space covered by the bots. 
+    // space covered by the bots.
     for (i, a) in bots.iter().enumerate().take(bots.len()-1) {
         for b in bots.iter().skip(i+1) {
             if a.overlaps(b) {

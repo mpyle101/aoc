@@ -92,10 +92,10 @@ fn min(a: Option<i64>, b: i64) -> Option<i64>
 }
 
 struct Rule {
-    pub x: i64,
-    pub y: i64,
-    pub op: char,
-    pub cmp: Option<char>,
+    x: i64,
+    y: i64,
+    op: char,
+    cmp: Option<char>,
 }
 
 impl Rule {

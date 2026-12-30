@@ -1,3 +1,5 @@
+#![allow(dead_code)]
+
 fn main()
 {
     use std::time::Instant;
@@ -13,55 +15,93 @@ fn main()
     println!("Part 2: {} ({:?})", result, t.elapsed());
 }
 
-fn part_one(input: &str) -> usize {
-    get_keys(input, 1)
+fn part_one(input: &str) -> usize
+{
+    let mut salt = input.bytes().collect::<Vec<_>>();
+    salt.reserve(10);
+
+    get_keys(&mut salt, 1)
 }
 
-fn part_two(input: &str) -> usize {
-    get_keys(input, 2017)
+fn part_two(input: &str) -> usize
+{
+    let mut salt = input.bytes().collect::<Vec<_>>();
+    salt.reserve(10);
+
+    get_keys(&mut salt, 2017)
 }
 
-fn get_keys(salt: &str, n: i32) -> usize {
+fn get_keys(salt: &mut Vec<u8>, v: i32) -> usize
+{
+    let n = salt.len();
+
+    let mut i = 0;
     let mut keys = vec![];
     let mut candidates = vec![];
 
-    let mut index = 0;
     while keys.len() < 64 {
-        let key  = format!("{salt}{index}");
-        let hash = mash(key, n);
+        set_key(salt, n, i);
+        let m = mash(salt, v);
 
-        if let Some(c1) = check_hash(&hash, 5) {
+        // Order is important.
+        if let Some(c1) = check_hash(&m, 5) {
             candidates.iter()
-                .filter(|(c2, ix)| (index - ix) <= 1000 && c1 == *c2)
+                .filter(|(c2, ix)| (i - ix) <= 1000 && c1 == *c2)
                 .for_each(|(_, ix)| keys.push(*ix));
         }
-        if let Some(c) = check_hash(&hash, 3) {
-            candidates.push((c, index));
+
+        if let Some(c) = check_hash(&m, 3) {
+            candidates.push((c, i));
         }
 
-        index += 1;
+        i += 1;
     }
+
     keys.sort_unstable();
 
     keys[63]
 }
 
-fn mash(key: String, n: i32) -> Vec<char> {
-    let result = (0..n).fold(key, |k, _| {
-        format!("{:x}", md5::compute(k))
-    });
-    
-    result.chars().collect::<Vec<char>>()
+fn set_key(v: &mut Vec<u8>, n: usize, mut i: usize)
+{
+    v.resize(n, 0);
+
+    loop {
+        v.push(b'0' + (i % 10) as u8);
+        i /= 10;
+        if i == 0 { break; }
+    }
+
+    v[n..].reverse();
 }
 
-fn check_hash(hash: &[char], i: usize) -> Option<char> {
+fn mash(key: &[u8], n: i32) -> [u8;32]
+{
+    let k = to_ascii_hex(md5::compute(key).into());
+    (1..n).fold(k, |k, _| to_ascii_hex(md5::compute(k).into()))
+}
+
+fn check_hash(hash: &[u8;32], i: usize) -> Option<u8>
+{
     for w in hash.windows(i) {
-        if w[1..].iter().all(|n| *n == w[0]) {
+        if w[1..].iter().all(|v| *v == w[0]) {
             return Some(w[0])
         }
     }
 
     None
+}
+
+fn to_ascii_hex(input: [u8; 16]) -> [u8; 32]
+{
+    let mut buf = [0u8; 32];
+
+    for (i, byte) in input.iter().enumerate() {
+        buf[i * 2]     = b"0123456789abcdef"[(byte >> 4) as usize];
+        buf[i * 2 + 1] = b"0123456789abcdef"[(byte & 0x0f) as usize];
+    }
+
+    buf
 }
 
 

@@ -17,7 +17,7 @@ fn main()
 
 fn part_one(input: &str) -> i32
 {
-    use std::collections::VecDeque;
+    use pathfinding::prelude::dijkstra;
 
     let boss = load(input);
     let state = State {
@@ -27,22 +27,18 @@ fn part_one(input: &str) -> i32
         effects: [0i32;3],
     };
 
-    let mut mana = i32::MAX;
-    let mut q = VecDeque::from([state]);
-    while let Some(st) = q.pop_front() {
-        if st.boss.hp <= 0 {
-            mana = mana.min(st.mana);
-        } else {
-            do_move(&st, false).iter().for_each(|s| q.push_back(*s));
-        }
-    }
+    let moves = dijkstra(
+        &state,
+        |st| do_move(st, false),
+        |st| st.boss.hp <= 0
+    ).unwrap();
 
-    mana
+    moves.0.last().unwrap().mana
 }
 
 fn part_two(input: &str) -> i32
 {
-    use std::collections::VecDeque;
+    use pathfinding::prelude::dijkstra;
 
     let boss = load(input);
     let state = State {
@@ -52,17 +48,13 @@ fn part_two(input: &str) -> i32
         effects: [0i32;3],
     };
 
-    let mut mana = i32::MAX;
-    let mut q = VecDeque::from([state]);
-    while let Some(st) = q.pop_front() {
-        if st.boss.hp <= 0 {
-            mana = mana.min(st.mana);
-        } else {
-            do_move(&st, true).iter().for_each(|s| q.push_back(*s));
-        }
-    }
+    let moves = dijkstra(
+        &state,
+        |st| do_move(st, true),
+        |st| st.boss.hp <= 0
+    ).unwrap();
 
-    mana
+    moves.0.last().unwrap().mana
 }
 
 fn load(input: &str) -> Monster
@@ -72,7 +64,7 @@ fn load(input: &str) -> Monster
             let v = l.split(": ").collect::<Vec<_>>();
             v[1].parse::<i32>().unwrap()
         });
-    
+
     Monster {
         hp:     it.next().unwrap(),
         damage: it.next().unwrap(),
@@ -95,13 +87,13 @@ const SPELLS: [Spell;5] = [
     Spell::Recharge(229),
 ];
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 struct Monster {
     hp: i32,
     damage: i32,
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 struct Wizard {
     hp: i32,
     mana: i32,
@@ -141,7 +133,7 @@ impl IndexMut<Effect> for Effects {
 }
 
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 struct State {
     mana: i32,
     hero: Wizard,
@@ -153,7 +145,7 @@ impl Spell {
     fn cast(&self, state: &State) -> State
     {
         use Effect::*;
-    
+
         let mut st = *state;
         match self {
             Spell::Drain(n) => {
@@ -201,7 +193,7 @@ impl Spell {
     }
 }
 
-fn do_move(state: &State, hard: bool) -> Vec<State>
+fn do_move(state: &State, hard: bool) -> Vec<(State, i32)>
 {
     let mut st0 = *state;
     if hard {
@@ -213,7 +205,7 @@ fn do_move(state: &State, hard: bool) -> Vec<State>
 
     let st = apply_effects(&st0);
     if st.boss.hp <= 0 {
-        return vec![st]
+        return vec![(st, st.mana)]
     }
 
     // See if the hero can cast a spell
@@ -227,16 +219,16 @@ fn do_move(state: &State, hard: bool) -> Vec<State>
             if spell.can_cast(&st) {
                 let s = spell.cast(&st);
                 if s.boss.hp <= 0 {
-                    Some(s)
+                    Some((s, s.mana))
                 } else {
                     let mut s = apply_effects(&s);
                     if s.boss.hp <= 0 {
-                        Some(s)
+                        Some((s, s.mana))
                     } else {
                         let damage = s.boss.damage - s.hero.armor;
                         s.hero.hp -= if damage < 1 { 1 } else { damage };
                         if s.hero.hp > 0 {
-                            Some(s)
+                            Some((s, s.mana))
                         } else {
                             None
                         }
